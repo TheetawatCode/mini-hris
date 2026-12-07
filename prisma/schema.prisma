@@ -1,4 +1,6 @@
-// Models arrive in M1 (see docs/SPEC.md section 5).
+// Data model from docs/SPEC.md section 5.
+// Money is integer satang (Int). Dates without time are @db.Date (Asia/Bangkok calendar day).
+// DB-level guards (four-eyes CHECK, LOCKED immutability triggers) live in the migration SQL.
 
 generator client {
   provider = "prisma-client"
@@ -7,4 +9,189 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+  HR
+}
+
+enum LeaveStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum HalfDay {
+  MORNING
+  AFTERNOON
+}
+
+enum PayrollStatus {
+  DRAFT
+  CALCULATED
+  APPROVED
+  LOCKED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  role         Role      @default(EMPLOYEE)
+  passwordHash String
+  employeeId   String?   @unique
+  employee     Employee? @relation(fields: [employeeId], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  leaveDecisions    LeaveRequest[] @relation("LeaveApprover")
+  payrollCalculated PayrollRun[]   @relation("PayrollCalculatedBy")
+  payrollApproved   PayrollRun[]   @relation("PayrollApprovedBy")
+  auditLogs         AuditLog[]
+}
+
+model Department {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  employees Employee[]
+}
+
+model Employee {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  firstNameTh  String
+  lastNameTh   String
+  email        String     @unique
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+  position     String
+  managerId    String?
+  manager      Employee?  @relation("ManagerReports", fields: [managerId], references: [id])
+  reports      Employee[] @relation("ManagerReports")
+  startDate    DateTime   @db.Date
+  /// Soft delete: set when the employee leaves. Rows are never deleted.
+  endDate      DateTime?  @db.Date
+  /// Enrolled in Social Security section 33.
+  ssoEnrolled  Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user          User?
+  salaryChanges SalaryChange[]
+  leaveRequests LeaveRequest[]
+  payslips      Payslip[]
+
+  @@index([departmentId])
+  @@index([managerId])
+}
+
+model SalaryChange {
+  id               String   @id @default(cuid())
+  employeeId       String
+  employee         Employee @relation(fields: [employeeId], references: [id])
+  effectiveDate    DateTime @db.Date
+  baseSalarySatang Int
+  createdAt        DateTime @default(now())
+
+  @@unique([employeeId, effectiveDate])
+}
+
+model LeaveType {
+  id                          String         @id @default(cuid())
+  code                        String         @unique
+  nameTh                      String
+  daysPerYear                 Int
+  paid                        Boolean
+  /// Attachment required when a request is at least this many working days.
+  requiresAttachmentAfterDays Int?
+  leaveRequests               LeaveRequest[]
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  employeeId   String
+  employee     Employee    @relation(fields: [employeeId], references: [id])
+  leaveTypeId  String
+  leaveType    LeaveType   @relation(fields: [leaveTypeId], references: [id])
+  startDate    DateTime    @db.Date
+  endDate      DateTime    @db.Date
+  startHalf    HalfDay?
+  endHalf      HalfDay?
+  workingDays  Decimal     @db.Decimal(4, 1)
+  reason       String
+  status       LeaveStatus @default(DRAFT)
+  approverId   String?
+  approver     User?       @relation("LeaveApprover", fields: [approverId], references: [id])
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([employeeId, startDate])
+  @@index([status])
+}
+
+model Holiday {
+  id     String   @id @default(cuid())
+  date   DateTime @unique @db.Date
+  nameTh String
+}
+
+model PayrollRun {
+  id             String        @id @default(cuid())
+  year           Int
+  month          Int
+  status         PayrollStatus @default(DRAFT)
+  calculatedById String?
+  calculatedBy   User?         @relation("PayrollCalculatedBy", fields: [calculatedById], references: [id])
+  calculatedAt   DateTime?
+  approvedById   String?
+  approvedBy     User?         @relation("PayrollApprovedBy", fields: [approvedById], references: [id])
+  approvedAt     DateTime?
+  lockedAt       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  payslips       Payslip[]
+
+  @@unique([year, month])
+}
+
+model Payslip {
+  id                    String     @id @default(cuid())
+  runId                 String
+  run                   PayrollRun @relation(fields: [runId], references: [id])
+  employeeId            String
+  employee              Employee   @relation(fields: [employeeId], references: [id])
+  baseSalarySatang      Int
+  unpaidDays            Decimal    @db.Decimal(4, 1)
+  unpaidDeductionSatang Int
+  grossSatang           Int
+  ssoSatang             Int
+  whtSatang             Int
+  netSatang             Int
+  ytdGrossSatang        Int
+  ytdSsoSatang          Int
+  ytdWhtSatang          Int
+
+  @@unique([runId, employeeId])
+  @@index([employeeId])
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  actorId  String
+  actor    User     @relation(fields: [actorId], references: [id])
+  action   String
+  entity   String
+  entityId String
+  before   Json?
+  after    Json?
+  at       DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([at])
 }
