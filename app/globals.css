@@ -112,6 +112,12 @@
     outline-offset: 2px;
   }
 
+  /* Tabbing to a date input's calendar button focuses the input without matching :focus-visible. */
+  input[type="date"]:focus-within {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 2px;
+  }
+
   /* Put data-ground="navy" on navy surfaces: cobalt is too dark for a focus ring there. */
   [data-ground="navy"] :focus-visible {
     outline-color: var(--focus-on-navy);
