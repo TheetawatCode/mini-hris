@@ -227,11 +227,13 @@ async function writeLeave(
       await assertPayrollOpen(tx, spanOf(existing), "form");
     }
 
-    const [type, employee, holidays] = await Promise.all([
-      tx.leaveType.findUnique({ where: { id: form.leaveTypeId } }),
-      tx.employee.findUniqueOrThrow({ where: { id: employeeId }, select: { startDate: true, endDate: true } }),
-      loadHolidays(tx),
-    ]);
+    // One query at a time: a transaction is a single connection.
+    const type = await tx.leaveType.findUnique({ where: { id: form.leaveTypeId } });
+    const employee = await tx.employee.findUniqueOrThrow({
+      where: { id: employeeId },
+      select: { startDate: true, endDate: true },
+    });
+    const holidays = await loadHolidays(tx);
     if (!type) throw new ValidationError({ leaveTypeId: "ไม่พบประเภทการลาที่เลือก" });
 
     const count = rule(() => validateSpan(span, holidays));

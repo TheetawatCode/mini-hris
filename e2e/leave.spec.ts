@@ -1,0 +1,132 @@
+/**
+ * TEST_PLAN §5 E2–E4 and the leave attachment rules. Business today is DEMO_TODAY = 2026-12-15.
+ * E3 approves the request E2 submits, so this file runs in order.
+ */
+import { expect, type Page, test } from "@playwright/test";
+import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
+import { deleteLeaveOf } from "./db";
+import { checkA11y, demoLogin } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+async function switchTo(page: Page, role: "พนักงาน" | "หัวหน้า" | "HR") {
+  await page.context().clearCookies();
+  await demoLogin(page, role);
+}
+
+test.beforeAll(async () => {
+  await deleteLeaveOf(DEMO_ACCOUNTS.EMPLOYEE);
+});
+
+test("the TopBar shows the simulated date in Buddhist Era", async ({ page }) => {
+  await demoLogin(page, "พนักงาน");
+  await expect(page.getByTestId("demo-date")).toHaveText("ระบบสาธิต · วันที่จำลอง 15 ธ.ค. 2569");
+});
+
+test("E2 employee requests 2 days of vacation: live day count, pending, balance goes down", async ({ page }) => {
+  await demoLogin(page, "พนักงาน");
+  await page.getByRole("link", { name: "ใบลาของฉัน" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ใบลาของฉัน" })).toBeVisible();
+  await expect(page.getByTestId("balance-VACATION")).toContainText("คงเหลือ 6 วัน");
+  await expect(page.getByRole("heading", { name: "ยังไม่มีใบลา" })).toBeVisible(); // empty state
+  await checkA11y(page);
+
+  await page.getByRole("link", { name: "ยื่นใบลา", exact: true }).click();
+  const form = page.getByRole("form", { name: "แบบฟอร์มใบลา" });
+  await form.getByLabel("ประเภทการลา").selectOption({ label: "ลาพักร้อน (คงเหลือ 6 วัน)" });
+  await form.getByLabel("วันเริ่มลา").fill("2026-12-28");
+  await form.getByLabel("วันสิ้นสุด").fill("2026-12-29");
+  await expect(form.getByText("28 ธันวาคม 2569")).toBeVisible();
+
+  await expect(page.getByTestId("preview-days")).toHaveText("2 วัน");
+  await expect(page.getByTestId("preview-balance")).toContainText("6 วัน → 4 วัน");
+  // Change the end date: the count follows without saving.
+  await form.getByLabel("วันสิ้นสุด").fill("2026-12-30");
+  await expect(page.getByTestId("preview-days")).toHaveText("3 วัน");
+  await form.getByLabel("วันสิ้นสุด").fill("2026-12-29");
+  await expect(page.getByTestId("preview-days")).toHaveText("2 วัน");
+
+  await form.getByLabel("เหตุผลการลา").fill("พักผ่อนช่วงปีใหม่");
+  await checkA11y(page);
+  await form.getByRole("button", { name: "ยื่นใบลา" }).click();
+
+  await expect(page.getByText("ยื่นใบลาแล้ว รอหัวหน้าอนุมัติ")).toBeVisible();
+  const row = page.getByTestId("leave-row").filter({ hasText: "28 ธ.ค. 2569 – 29 ธ.ค. 2569" });
+  await expect(row.getByText("รออนุมัติ")).toBeVisible();
+  await expect(page.getByTestId("balance-VACATION")).toContainText("คงเหลือ 4 วัน");
+  await checkA11y(page);
+});
+
+test("E3 manager approves; the employee sees อนุมัติแล้ว", async ({ page }) => {
+  await demoLogin(page, "หัวหน้า");
+  await page.getByRole("link", { name: "อนุมัติใบลา" }).click();
+  const item = page.getByTestId("approval-item").filter({ hasText: "พิมพ์ชนก" }).filter({ hasText: "28 ธ.ค. 2569" });
+  await expect(item).toBeVisible();
+  await checkA11y(page);
+  await item.getByRole("button", { name: /^อนุมัติ:/ }).click();
+  await expect(page.getByText("อนุมัติใบลาแล้ว")).toBeVisible();
+  await expect(item).toHaveCount(0);
+
+  await switchTo(page, "พนักงาน");
+  await page.goto("/leave");
+  const row = page.getByTestId("leave-row").filter({ hasText: "28 ธ.ค. 2569 – 29 ธ.ค. 2569" });
+  await expect(row.getByText("อนุมัติแล้ว")).toBeVisible();
+  await expect(row.getByText("โดย ธนพล รุ่งเรืองกิจ")).toBeVisible();
+  // The team calendar part of E3 belongs to M6 (docs/BACKLOG.md).
+});
+
+test("E4 manager rejects without a reason: error at the field, nothing saved", async ({ page }) => {
+  await demoLogin(page, "หัวหน้า");
+  await page.goto("/leave/approvals");
+  const item = page.getByTestId("approval-item").filter({ hasText: "กิตติศักดิ์" });
+  await item.getByRole("button", { name: "ไม่อนุมัติ" }).click();
+  const dialog = page.getByRole("dialog", { name: "ไม่อนุมัติใบลา" });
+  await expect(dialog).toBeVisible();
+  await checkA11y(page);
+
+  await dialog.getByRole("button", { name: "ยืนยันไม่อนุมัติ" }).click();
+  const note = dialog.getByLabel("เหตุผลที่ไม่อนุมัติ");
+  await expect(dialog.getByText("กรุณากรอกเหตุผลที่ไม่อนุมัติ")).toBeVisible();
+  await expect(note).toHaveAttribute("aria-invalid", "true");
+  await expect(note).toBeFocused();
+  await checkA11y(page);
+
+  await page.reload();
+  await expect(page.getByTestId("approval-item").filter({ hasText: "กิตติศักดิ์" })).toBeVisible();
+});
+
+test("attachments: type from the bytes, downloaded as a file with nosniff", async ({ page }) => {
+  await deleteLeaveOf(DEMO_ACCOUNTS.EMPLOYEE, "SICK");
+  await demoLogin(page, "พนักงาน");
+  await page.goto("/leave/new");
+  const form = page.getByRole("form", { name: "แบบฟอร์มใบลา" });
+  await form.getByLabel("ประเภทการลา").selectOption({ label: "ลาป่วย (คงเหลือ 30 วัน)" });
+  await form.getByLabel("วันเริ่มลา").fill("2027-01-05");
+  await form.getByLabel("วันสิ้นสุด").fill("2027-01-07");
+  await form.getByLabel("เหตุผลการลา").fill("ไข้หวัดใหญ่");
+  await expect(page.getByText("ต้องแนบไฟล์ประกอบ")).toBeVisible();
+
+  const file = form.getByLabel(/^ไฟล์แนบ/);
+  // A Windows executable renamed to .pdf, sent with a PDF MIME type.
+  await file.setInputFiles({ name: "medical.pdf", mimeType: "application/pdf", buffer: Buffer.from([0x4d, 0x5a, 0x90, 0, 3, 0]) });
+  await form.getByRole("button", { name: "ยื่นใบลา" }).click();
+  await expect(form.getByText("รองรับเฉพาะไฟล์ PDF, JPG หรือ PNG")).toBeVisible();
+
+  await file.setInputFiles({ name: "ใบรับรองแพทย์.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n%%EOF\n") });
+  await form.getByRole("button", { name: "ยื่นใบลา" }).click();
+  await expect(page.getByText("ยื่นใบลาแล้ว รอหัวหน้าอนุมัติ")).toBeVisible();
+
+  const link = page.getByTestId("leave-row").filter({ hasText: "ลาป่วย" }).getByRole("link", { name: "ไฟล์แนบ" });
+  const response = await page.request.get((await link.getAttribute("href"))!);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-disposition"]).toMatch(/^attachment;/);
+  expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(response.headers()["content-type"]).toBe("application/pdf");
+
+  // HR may download it; a signed-out request may not.
+  const href = (await link.getAttribute("href"))!;
+  await switchTo(page, "HR");
+  expect((await page.request.get(href)).status()).toBe(200);
+  await page.context().clearCookies();
+  expect([401, 307, 302]).toContain((await page.request.get(href, { maxRedirects: 0 })).status());
+});

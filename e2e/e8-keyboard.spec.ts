@@ -1,8 +1,10 @@
 /**
- * TEST_PLAN §5 E8, M2 version: keyboard only, with a visible focus ring at every stop.
- * Uses the employee form; the leave request version arrives with the leave pages (M3, docs/BACKLOG.md).
+ * TEST_PLAN §5 E8: keyboard only, with a visible focus ring at every stop.
+ * A leave request from start to finish (M3), and the employee form (M2).
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
+import { deleteLeaveOf } from "./db";
 import { checkA11y } from "./helpers";
 
 /**
@@ -94,4 +96,51 @@ test("E8 HR signs in and adds an employee without a mouse", async ({ page }, tes
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(end).toBeFocused();
+});
+
+test("E8 a manager requests leave without a mouse", async ({ page }) => {
+  await deleteLeaveOf(DEMO_ACCOUNTS.MANAGER);
+  await page.goto("/login");
+  await tabTo(page, page.getByRole("button", { name: "เข้าใช้เป็นหัวหน้า" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "หน้าแรก" })).toBeVisible();
+
+  await tabTo(page, page.getByRole("link", { name: "ใบลาของฉัน" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "ใบลาของฉัน" })).toBeVisible();
+  await tabTo(page, page.getByRole("link", { name: "ยื่นใบลา", exact: true }));
+  await page.keyboard.press("Enter");
+  const form = page.getByRole("form", { name: "แบบฟอร์มใบลา" });
+  await expect(form).toBeVisible();
+
+  await tabTo(page, form.getByLabel("ประเภทการลา"));
+  await typeAhead(page, "ล"); // ลาพักร้อน, the first type starting with ล
+  await expect(form.getByLabel("ประเภทการลา")).not.toHaveValue("");
+
+  // Tue 2 Feb 2570: reads the same in day/month and month/day order.
+  await tabTo(page, form.getByLabel("วันเริ่มลา"));
+  await page.keyboard.type("02022027");
+  await expect(form.getByLabel("วันเริ่มลา")).toHaveValue("2027-02-02");
+  await expect(form.getByLabel("วันสิ้นสุด")).toHaveValue("2027-02-02");
+
+  await tabTo(page, form.getByLabel("ช่วงเวลา"));
+  await typeAhead(page, "ค"); // ครึ่งเช้า
+  await expect(page.getByTestId("preview-days")).toHaveText("0.5 วัน");
+
+  await tabTo(page, form.getByLabel("เหตุผลการลา"));
+  await page.keyboard.type("ธุระส่วนตัว");
+  await tabTo(page, form.getByRole("button", { name: "ยื่นใบลา" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("ยื่นใบลาแล้ว รอหัวหน้าอนุมัติ")).toBeVisible();
+  await checkA11y(page);
+
+  // The cancel dialog opens and closes from the keyboard, and gives focus back.
+  const cancel = page.getByTestId("leave-row").filter({ hasText: "2 ก.พ. 2570" }).getByRole("button", { name: "ยกเลิก" });
+  await tabTo(page, cancel);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "ยกเลิกใบลา" })).toBeVisible();
+  await checkA11y(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(cancel).toBeFocused();
 });

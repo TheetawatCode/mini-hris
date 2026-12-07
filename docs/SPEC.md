@@ -43,10 +43,15 @@
 ### 3.2 การลา
 - ประเภทลา (HR ตั้งค่าได้): ลาพักร้อน, ลาป่วย, ลากิจ, ลาไม่รับค่าจ้าง แต่ละประเภทกำหนด `daysPerYear`, `paid`, `requiresAttachment` (ลาป่วย ≥ 3 วัน)
 - ยื่นใบลา: เต็มวัน / ครึ่งเช้า / ครึ่งบ่าย; ระบบนับเฉพาะ **วันทำงาน** (ไม่นับ ส–อา และวันหยุดในตาราง `Holiday`)
+  - ลาวันเดียว: เต็มวัน, ครึ่งเช้า หรือครึ่งบ่าย; ลาหลายวัน: วันแรกเต็มวันหรือครึ่งบ่าย, วันสุดท้ายเต็มวันหรือครึ่งเช้า
+  - ใบลาคร่อมปีแยกจำนวนวันตามปีของวันที่ลาจริง และตัดยอดของแต่ละปี
 - สถานะเดียวกับ Design System: `DRAFT` ฉบับร่าง → `PENDING` รออนุมัติ → `APPROVED` อนุมัติแล้ว / `REJECTED` ไม่อนุมัติ; และ `CANCELLED` (ผู้ยื่นยกเลิกได้ก่อนวันลาเริ่ม)
+- ฉบับร่าง: บันทึกร่าง → แก้ → ยื่น; แก้ไขได้เฉพาะ `DRAFT` (ใบที่ยื่นแล้วต้องยกเลิกแล้วยื่นใหม่); ร่างไม่กันยอด ระบบตรวจยอด ช่วงซ้อน สิทธิ์ตามอายุงาน และไฟล์แนบตอนยื่น; ผู้ยื่นยกเลิกร่างได้ทุกเมื่อ
 - ยอดคงเหลือ = สิทธิ์ทั้งปี − อนุมัติแล้ว − รออนุมัติ (กันยอดไว้ตั้งแต่ยื่น) ห้ามยื่นเกินยอด ยกเว้นลาไม่รับค่าจ้าง
-- ห้ามยื่นช่วงที่ซ้อนกับใบลาที่ `PENDING`/`APPROVED` ของตัวเอง
-- ใบลาที่อยู่ในเดือนที่รอบเงินเดือน `LOCKED` แล้ว แก้ไข/ยกเลิกไม่ได้
+- ห้ามยื่นช่วงที่ซ้อนกับใบลาที่ `PENDING`/`APPROVED` ของตัวเอง เทียบทีละครึ่งวัน (ครึ่งเช้าของใบเดิม + ครึ่งบ่ายของใบใหม่ในวันเดียวกันไม่ถือว่าซ้อน)
+- สิทธิ์ตามอายุงาน: `LeaveType.minServiceMonths` (พักร้อน 12, ประเภทอื่น 0) วันเริ่มมีสิทธิ์ = วันเริ่มงาน + จำนวนเดือน ถ้าเดือนนั้นไม่มีวันที่ตรงกันใช้วันสุดท้ายของเดือน (เริ่มงาน 29 ก.พ. → 28 ก.พ.) วันลาทุกวันต้องตกตั้งแต่วันนั้น ใบที่คร่อมวันเริ่มมีสิทธิ์ยื่นไม่ได้ทั้งใบ ข้อความ: "มีสิทธิ์ลาพักร้อนตั้งแต่ [วันที่ พ.ศ.]" เมื่อมีสิทธิ์แล้วได้ `daysPerYear` เต็ม ไม่คิดตามสัดส่วน หน้า `/leave` แสดงวันที่เริ่มมีสิทธิ์แทนยอดคงเหลือสำหรับคนที่ยังไม่ครบ
+- ไฟล์แนบ (เช่น ใบรับรองแพทย์เมื่อลาป่วยตั้งแต่ 3 วันทำงาน): ใบลาละ 1 ไฟล์ เก็บใน `LeaveAttachment` (bytea) รับ PDF/JPG/PNG ไม่เกิน 5 MB ตรวจชนิดจากเนื้อไฟล์ (magic bytes) ไม่เชื่อนามสกุลหรือ MIME ที่ browser ส่งมา ดาวน์โหลดได้เฉพาะผู้ยื่น หัวหน้าโดยตรง และ HR ผ่าน Route Handler ที่ส่ง `Content-Disposition: attachment` และ `X-Content-Type-Options: nosniff` (ห้ามเปิด inline)
+- ใบลาที่มีวันใดตกในช่วงที่รอบเงินเดือน `LOCKED` แล้ว (ถึงวันสุดท้ายของเดือนของรอบ `LOCKED` ล่าสุด รวมเดือนก่อนหน้าที่ไม่เคยมีรอบ) สร้าง แก้ไข ยกเลิก อนุมัติ หรือไม่อนุมัติไม่ได้
 - ปฏิทินทีม: มุมมองเดือน แสดงใครลาวันไหน (ประเภทลาแสดงเฉพาะ HR/หัวหน้า; พนักงานเห็นแค่ "ลา")
 
 ### 3.3 เงินเดือน (HR)
@@ -74,7 +79,7 @@ DRAFT ──calculate──▶ CALCULATED ──approve──▶ APPROVED ──
 ### Non-goals (v1)
 OT และค่ากะ, กองทุนสำรองเลี้ยงชีพ, โบนัส, ยื่น ภ.ง.ด.1 / สปส.1-10 จริง, โอนเงินธนาคาร, ลดหย่อนภาษีรายคน (ใช้เฉพาะลดหย่อนพื้นฐาน), หลายบริษัท, UI ภาษาอังกฤษ, ธีมมืด, แอปมือถือ
 
-เลื่อนไป v2: การเชิญผู้ใช้และตั้ง/รีเซ็ตรหัสผ่าน, การจ่ายเงินเดือนย้อนหลัง (backpay)
+เลื่อนไป v2: การเชิญผู้ใช้และตั้ง/รีเซ็ตรหัสผ่าน, การจ่ายเงินเดือนย้อนหลัง (backpay), คิดสิทธิ์ลาตามสัดส่วนอายุงาน (pro-rate)
 
 ## 4. กฎการคำนวณเงินเดือน
 
@@ -130,8 +135,9 @@ User(id, email, name, role, passwordHash?, employeeId?)
 Department(id, name)
 Employee(id, code, firstNameTh, lastNameTh, email, departmentId, position, managerId?, startDate, endDate?, ssoEnrolled)
 SalaryChange(id, employeeId, effectiveDate, baseSalarySatang)
-LeaveType(id, code, nameTh, daysPerYear, paid, requiresAttachmentAfterDays?)
+LeaveType(id, code, nameTh, daysPerYear, paid, requiresAttachmentAfterDays?, minServiceMonths)
 LeaveRequest(id, employeeId, leaveTypeId, startDate, endDate, startHalf?, endHalf?, workingDays(Decimal 4,1), reason, status, approverId?, decidedAt?, decisionNote?)
+LeaveAttachment(id, leaveRequestId @unique, fileName, mimeType, sizeBytes, data Bytes)
 Holiday(id, date, nameTh)
 PayrollRun(id, year, month, status, calculatedById?, approvedById?, lockedAt?)   @@unique([year, month])
 Payslip(id, runId, employeeId, baseSalarySatang, unpaidDays, unpaidDeductionSatang, grossSatang, ssoSatang, whtSatang, netSatang, ytdGrossSatang, ytdSsoSatang, ytdWhtSatang)   @@unique([runId, employeeId])
