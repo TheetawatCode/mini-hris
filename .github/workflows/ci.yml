@@ -51,7 +51,7 @@ jobs:
       - run: pnpm db:validate
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test:unit
+      - run: pnpm test:coverage
       - name: Migrate and seed (smoke)
         run: pnpm db:deploy && pnpm db:seed
       - run: pnpm test:integration

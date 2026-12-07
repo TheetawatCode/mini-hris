@@ -4,6 +4,15 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
+    // docs/TEST_PLAN.md §1: 100% branch coverage in src/domain/leave (payroll joins in M4).
+    coverage: {
+      provider: "v8",
+      include: ["src/domain/**/*.ts"],
+      exclude: ["src/domain/**/*.test.ts"],
+      thresholds: {
+        "src/domain/leave/**": { branches: 100, functions: 100, lines: 100, statements: 100 },
+      },
+    },
     projects: [
       {
         extends: true,
