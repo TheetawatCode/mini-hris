@@ -1,0 +1,38 @@
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+export default defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  {
+    // src/domain is pure: no Prisma, Next, clock or env (CLAUDE.md "Layout").
+    files: ["src/domain/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(next($|/)|@prisma/|prisma($|/)|@/server/)|(^|/)server/",
+              message: "src/domain must stay pure: pass data, time and config in.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        { object: "Date", property: "now", message: "Pass time into src/domain." },
+        { object: "process", property: "env", message: "Pass config into src/domain." },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: "Pass time into src/domain.",
+        },
+      ],
+    },
+  },
+  globalIgnores([".next/**", "coverage/**", "next-env.d.ts", "src/server/db/generated/**"]),
+]);

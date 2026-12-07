@@ -1,0 +1,10 @@
+// Models arrive in M1 (see docs/SPEC.md section 5).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/server/db/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}

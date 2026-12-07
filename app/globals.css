@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/*
+ * Design System "Mini HRIS" v2 tokens. This file is the only place raw colour values live.
+ * Plain names (--navy) are the source; @theme maps them to Tailwind (--color-navy, bg-navy).
+ * A dark theme would only need to override the :root values.
+ */
+:root {
+  --canvas: #ffffff;
+  --surface: #f5f7fa;
+  --hairline: #e3e7ee;
+  --ink: #0b1220;
+  --ink-muted: #4b5565;
+  --navy: #0a1f44;
+  --navy-raised: #16336b;
+  --on-navy: #ffffff;
+  --on-navy-muted: #b9c3d9;
+  --focus-on-navy: #8fa9f5;
+  --cobalt: #1f4fd8;
+  --cobalt-tint: #eaf0fe;
+  --success: #11693f;
+  --success-tint: #e3f4ea;
+  --warning: #8a5a00;
+  --warning-tint: #fff3d6;
+  --danger: #b42318;
+  --danger-tint: #fde8e6;
+  --glass: #ffffffdb;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --sidebar-width: 248px;
+  --sidebar-collapsed: 72px;
+  --topbar-height: 64px;
+  --content-max: 1200px;
+  --table-row: 48px;
+  --hit-min: 40px;
+}
+
+@theme inline {
+  /* Drop Tailwind's palette so only Design System colours exist. */
+  --color-*: initial;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-hairline: var(--hairline);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-navy: var(--navy);
+  --color-navy-raised: var(--navy-raised);
+  --color-on-navy: var(--on-navy);
+  --color-on-navy-muted: var(--on-navy-muted);
+  --color-focus-on-navy: var(--focus-on-navy);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-tint: var(--cobalt-tint);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-glass: var(--glass);
+
+  --font-sans: var(--font-plex-thai), var(--font-noto-thai), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+@theme {
+  --text-display: 32px;
+  --text-display--line-height: 44px;
+  --text-display--font-weight: 600;
+  --text-heading: 22px;
+  --text-heading--line-height: 32px;
+  --text-heading--font-weight: 600;
+  --text-title: 16px;
+  --text-title--line-height: 26px;
+  --text-title--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 26px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 22px;
+  --text-caption: 12px;
+  --text-caption--line-height: 20px;
+  --text-caption--font-weight: 500;
+  --text-figure: 15px;
+  --text-figure--line-height: 24px;
+  --text-figure--font-weight: 500;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(10, 31, 68, 0.06);
+  --shadow-overlay: 0 12px 32px rgba(10, 31, 68, 0.14);
+}
+
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 2px;
+  }
+
+  /* Put data-ground="navy" on navy surfaces: cobalt is too dark for a focus ring there. */
+  [data-ground="navy"] :focus-visible {
+    outline-color: var(--focus-on-navy);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

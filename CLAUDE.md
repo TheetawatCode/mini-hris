@@ -7,6 +7,8 @@ If the spec and this file disagree, stop and ask.
 ## Stack
 Next.js (App Router) · TypeScript strict · Tailwind v4 · Prisma + PostgreSQL · Auth.js (Credentials, JWT) · Zod · decimal.js · @react-pdf/renderer · Vitest · Playwright + @axe-core/playwright · GitHub Actions · pnpm
 
+For Next.js 16 APIs, follow AGENTS.md and the version-matched docs it points to, not memory.
+
 ## Commands
 ```
 pnpm dev                 # local app
@@ -43,9 +45,9 @@ docs/                    SPEC, TEST_PLAN, payroll_reference.py, payroll-golden.j
 
 ## UI rules (Design System "Mini HRIS" v2)
 - Shell: navy Sidebar (248px, collapses to 72px below 1024px, drawer below 768px), white TopBar 64px, content ≤ 1200px.
-- Use token CSS variables only (`var(--navy)`, `bg-[--canvas]` etc.); never raw hex in components. No dark theme in v1, but keep components theme-ready.
+- Use tokens only; never raw hex in components. Tokens live in `app/globals.css`: plain variables in `:root` (`--navy`, `--canvas`) mapped by `@theme` to Tailwind's `--color-*` (`--color-navy`, SPEC §6). In components use Tailwind v4 classes (`bg-canvas`, `text-ink`, `border-hairline`; `max-w-(--content-max)` for layout tokens); `var(--navy)` only in CSS. No dark theme in v1, but keep components theme-ready.
 - Glass only on the login panel and the dashboard SummaryStrip. Tables, forms, payslips are opaque.
-- Font: IBM Plex Sans Thai (Noto Sans Thai fallback), figures in IBM Plex Mono, right-aligned. Body line height ≥ 1.7. Nothing below 12px.
+- Font: IBM Plex Sans Thai (Noto Sans Thai fallback), figures in IBM Plex Mono, right-aligned. Line height: body ≥ 1.7; body-sm 13/22px as in the Design System. Nothing below 12px.
 - Status always icon + word: ฉบับร่าง / รออนุมัติ / อนุมัติแล้ว / ไม่อนุมัติ (and ยกเลิกแล้ว). Colour is never the only signal.
 - Thai UI copy, polite and neutral, "คุณ"; buttons are short verbs without ค่ะ/ครับ. Money `฿ 32,450.00`, leave `8.5 วัน`.
 - Every data view has loading, empty and error states. Focus ring 2px cobalt (focus-on-navy on navy). Hit targets ≥ 40px.
