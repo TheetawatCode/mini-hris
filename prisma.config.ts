@@ -9,7 +9,7 @@ try {
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  migrations: { path: "prisma/migrations" },
+  migrations: { path: "prisma/migrations", seed: "tsx prisma/seed.ts" },
   // Empty fallback lets `generate` and `validate` run without a database.
   datasource: { url: process.env.DATABASE_URL ?? "" },
 });
