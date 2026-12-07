@@ -5,23 +5,24 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { checkA11y } from "./helpers";
 
-/** The focused element draws the 2px ring from globals.css. */
-async function expectFocusRing(page: Page) {
-  const ring = await page.evaluate(() => {
-    const element = document.activeElement as HTMLElement;
-    const style = getComputedStyle(element);
-    return { element: element.outerHTML.slice(0, 120), style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
-  });
-  expect(ring.style, ring.element).not.toBe("none");
-  expect(ring.width, ring.element).toBeGreaterThanOrEqual(2);
-}
-
-/** Presses Tab until `target` has focus, checking the ring at every stop on the way. */
+/**
+ * Presses Tab until `target` has focus, checking at every stop that the focused element draws the
+ * 2px ring from globals.css.
+ */
 async function tabTo(page: Page, target: Locator) {
   for (let presses = 0; presses < 60; presses++) {
     await page.keyboard.press("Tab");
-    // A date input is several Tab stops (day, month, year) inside one element.
-    if (await page.evaluate(() => document.activeElement !== document.body)) await expectFocusRing(page);
+    // Read in one step, so focus cannot move between finding the element and measuring it.
+    const ring = await page.evaluate(() => {
+      const element = document.activeElement;
+      if (!element || element === document.body) return null;
+      const style = getComputedStyle(element);
+      return { element: element.outerHTML.slice(0, 120), style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+    });
+    if (ring) {
+      expect(ring.style, ring.element).not.toBe("none");
+      expect(ring.width, ring.element).toBeGreaterThanOrEqual(2);
+    }
     if (await target.evaluate((element) => element === document.activeElement)) return;
   }
   throw new Error(`Tab never reached ${target}`);
@@ -38,7 +39,9 @@ async function typeAhead(page: Page, key: string) {
   await cdp.detach();
 }
 
-test("E8 HR signs in and adds an employee without a mouse", async ({ page }) => {
+test("E8 HR signs in and adds an employee without a mouse", async ({ page }, testInfo) => {
+  // Unique per repeat and retry: they share one database.
+  const run = `${testInfo.repeatEachIndex}${testInfo.retry}`;
   await page.goto("/login");
   await tabTo(page, page.getByRole("button", { name: "เข้าใช้เป็น HR" }));
   await page.keyboard.press("Enter");
@@ -46,16 +49,19 @@ test("E8 HR signs in and adds an employee without a mouse", async ({ page }) => 
 
   await tabTo(page, page.getByRole("link", { name: "พนักงาน", exact: true }));
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("table")).toBeVisible();
   await tabTo(page, page.getByRole("link", { name: "เพิ่มพนักงาน" }));
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "เพิ่มพนักงาน" })).toBeVisible();
 
   const form = page.getByRole("form", { name: "ข้อมูลพนักงาน" });
+  await expect(form).toBeVisible();
   const type = async (label: string | RegExp, value: string) => {
     await tabTo(page, form.getByLabel(label, { exact: true }));
     await page.keyboard.type(value);
   };
-  await type("รหัสพนักงาน", "EMP800");
-  await type("อีเมล", "keyboard.s@example.com");
+  await type("รหัสพนักงาน", `EMP8${run}`);
+  await type("อีเมล", `keyboard${run}.s@example.com`);
   await type("ชื่อ", "แป้นพิมพ์");
   await type("นามสกุล", "สมมติ");
 
