@@ -39,7 +39,9 @@ async function typeAhead(page: Page, key: string) {
   await cdp.detach();
 }
 
-test("E8 HR signs in and adds an employee without a mouse", async ({ page }) => {
+test("E8 HR signs in and adds an employee without a mouse", async ({ page }, testInfo) => {
+  // Unique per repeat and retry: they share one database.
+  const run = `${testInfo.repeatEachIndex}${testInfo.retry}`;
   await page.goto("/login");
   await tabTo(page, page.getByRole("button", { name: "เข้าใช้เป็น HR" }));
   await page.keyboard.press("Enter");
@@ -58,8 +60,8 @@ test("E8 HR signs in and adds an employee without a mouse", async ({ page }) => 
     await tabTo(page, form.getByLabel(label, { exact: true }));
     await page.keyboard.type(value);
   };
-  await type("รหัสพนักงาน", "EMP800");
-  await type("อีเมล", "keyboard.s@example.com");
+  await type("รหัสพนักงาน", `EMP8${run}`);
+  await type("อีเมล", `keyboard${run}.s@example.com`);
   await type("ชื่อ", "แป้นพิมพ์");
   await type("นามสกุล", "สมมติ");
 
