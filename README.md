@@ -4,6 +4,8 @@ Portfolio project: a Thai HRIS (leave → approval → monthly payroll → paysl
 
 ## Local setup
 
+Requires Node 24 (`.nvmrc`; run `nvm use`), pnpm and Docker. The database runs on host port 5434.
+
 ```
 cp .env.example .env
 pnpm install
