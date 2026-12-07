@@ -7,6 +7,8 @@ If the spec and this file disagree, stop and ask.
 ## Stack
 Next.js (App Router) · TypeScript strict · Tailwind v4 · Prisma + PostgreSQL · Auth.js (Credentials, JWT) · Zod · decimal.js · @react-pdf/renderer · Vitest · Playwright + @axe-core/playwright · GitHub Actions · pnpm
 
+For Next.js 16 APIs, follow AGENTS.md and the version-matched docs it points to, not memory.
+
 ## Commands
 ```
 pnpm dev                 # local app
