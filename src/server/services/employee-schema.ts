@@ -5,7 +5,7 @@ import { ValidationError } from "./errors";
 /** Highest salary accepted, in satang. Also keeps values well inside a Postgres int4. */
 export const MAX_SALARY_SATANG = 10_000_000 * 100;
 
-const text = (label: string, max: number) =>
+export const text = (label: string, max: number) =>
   z
     .string({ error: `กรุณากรอก${label}` })
     .trim()
@@ -13,7 +13,7 @@ const text = (label: string, max: number) =>
     .max(max, `${label}ยาวได้ไม่เกิน ${max} ตัวอักษร`);
 
 /** An ISO calendar day, as the UTC-midnight Date that `@db.Date` columns use. */
-const isoDay = (label: string) =>
+export const isoDay = (label: string) =>
   z
     .string({ error: `กรุณาเลือก${label}` })
     .min(1, `กรุณาเลือก${label}`)

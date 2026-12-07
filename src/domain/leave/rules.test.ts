@@ -10,6 +10,7 @@ import {
   checkEligibility,
   eligibleFrom,
   findOverlap,
+  formatThaiDate,
   isInLockedPeriod,
   lockedThrough,
   remainingHalves,
@@ -230,5 +231,11 @@ describe("attachmentRequired", () => {
     expect(attachmentRequired(3, 7)).toBe(true);
     expect(attachmentRequired(3, 5)).toBe(false); // 2.5 days
     expect(attachmentRequired(null, 20)).toBe(false);
+  });
+});
+
+describe("formatThaiDate", () => {
+  it("shows the Buddhist Era year", () => {
+    expect(formatThaiDate(d("2026-12-15"))).toBe("15 ธ.ค. 2569");
   });
 });

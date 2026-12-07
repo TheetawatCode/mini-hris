@@ -29,6 +29,18 @@ export function canDecideLeave(
   );
 }
 
+/**
+ * See a leave request in full, including its attachment: the requester, their direct manager, or HR.
+ */
+export function canViewLeave(
+  actor: Actor,
+  request: { employeeId: string; requesterManagerId: string | null },
+): boolean {
+  if (actor.employeeId !== null && actor.employeeId === request.employeeId) return true;
+  if (actor.role === "HR") return true;
+  return actor.role === "MANAGER" && actor.employeeId !== null && request.requesterManagerId === actor.employeeId;
+}
+
 /** A payslip: its owner, or HR. */
 export function canViewPayslip(actor: Actor, payslipEmployeeId: string): boolean {
   return actor.role === "HR" || (actor.employeeId !== null && actor.employeeId === payslipEmployeeId);

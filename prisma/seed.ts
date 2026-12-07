@@ -54,7 +54,9 @@ export const PEOPLE: SeedPerson[] = [
   // Technology
   { code: "EMP010", firstNameTh: "ภาณุวัฒน์", lastNameTh: "เกียรติก้อง", email: "panuwat.k@example.com", department: "TECH", position: "นักพัฒนาซอฟต์แวร์อาวุโส", managerCode: "EMP003", role: "EMPLOYEE", startDate: "2020-09-01", salaries: [["2020-09-01", 50_000]] },
   { code: "EMP011", firstNameTh: "ศิริพร", lastNameTh: "ชัยมงคล", email: "siriporn.c@example.com", department: "TECH", position: "นักพัฒนาซอฟต์แวร์", managerCode: "EMP003", role: "EMPLOYEE", startDate: "2022-07-01", salaries: [["2022-07-01", 45_000]] },
-  { code: "EMP012", firstNameTh: "อนุชา", lastNameTh: "พึ่งบุญ", email: "anucha.p@example.com", department: "TECH", position: "ผู้ทดสอบระบบ", managerCode: "EMP003", role: "EMPLOYEE", startDate: "2023-02-01", salaries: [["2023-02-01", 25_000]] },
+  // Joined 22 Dec 2568: on payroll for all of 2569 (A6) but not yet eligible for vacation on the demo day
+  // (eligible from 22 Dec 2569), so /leave shows the eligibility date instead of a balance.
+  { code: "EMP012", firstNameTh: "อนุชา", lastNameTh: "พึ่งบุญ", email: "anucha.p@example.com", department: "TECH", position: "ผู้ทดสอบระบบ", managerCode: "EMP003", role: "EMPLOYEE", startDate: "2025-12-22", salaries: [["2025-12-22", 25_000]] },
   { code: "EMP013", firstNameTh: "ชลธิชา", lastNameTh: "นาคประเสริฐ", email: "chonticha.n@example.com", department: "TECH", position: "นักออกแบบประสบการณ์ผู้ใช้", managerCode: "EMP003", role: "EMPLOYEE", startDate: "2023-06-01", ssoEnrolled: false, salaries: [["2023-06-01", 35_000]] },
   // Accounting and admin
   { code: "EMP014", firstNameTh: "ประเสริฐ", lastNameTh: "ดวงแก้ว", email: "prasert.d@example.com", department: "HR_ACC", position: "นักบัญชี", managerCode: "EMP001", role: "EMPLOYEE", startDate: "2021-03-01", salaries: [["2021-03-01", 28_000]] },
@@ -63,10 +65,11 @@ export const PEOPLE: SeedPerson[] = [
 
 /** Company leave policy (A5 minimums). HR can change these in /hr/settings. */
 const LEAVE_TYPES = [
-  { code: "VACATION", nameTh: "ลาพักร้อน", daysPerYear: 6, paid: true, requiresAttachmentAfterDays: null },
-  { code: "SICK", nameTh: "ลาป่วย", daysPerYear: 30, paid: true, requiresAttachmentAfterDays: 3 },
-  { code: "PERSONAL", nameTh: "ลากิจ", daysPerYear: 3, paid: true, requiresAttachmentAfterDays: null },
-  { code: "UNPAID", nameTh: "ลาไม่รับค่าจ้าง", daysPerYear: 0, paid: false, requiresAttachmentAfterDays: null },
+  // Vacation after 12 months of service (A5); the full 6 days from that day, no pro-rating in v1.
+  { code: "VACATION", nameTh: "ลาพักร้อน", daysPerYear: 6, paid: true, requiresAttachmentAfterDays: null, minServiceMonths: 12 },
+  { code: "SICK", nameTh: "ลาป่วย", daysPerYear: 30, paid: true, requiresAttachmentAfterDays: 3, minServiceMonths: 0 },
+  { code: "PERSONAL", nameTh: "ลากิจ", daysPerYear: 3, paid: true, requiresAttachmentAfterDays: null, minServiceMonths: 0 },
+  { code: "UNPAID", nameTh: "ลาไม่รับค่าจ้าง", daysPerYear: 0, paid: false, requiresAttachmentAfterDays: null, minServiceMonths: 0 },
 ];
 
 /**

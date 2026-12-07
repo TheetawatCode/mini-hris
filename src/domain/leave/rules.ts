@@ -19,6 +19,9 @@ const buddhistDate = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", {
   year: "numeric",
 });
 
+/** "15 ธ.ค. 2569": a `@db.Date` in Buddhist Era, for messages. */
+export const formatThaiDate = (date: Date) => buddhistDate.format(date);
+
 /** "2.5" → "2.5", "3.0" → "3": how day counts read in messages ("คงเหลือ 3 วัน"). */
 const showDays = (halves: number) => halvesToDays(halves).replace(/\.0$/, "");
 
@@ -101,7 +104,7 @@ export function checkEligibility(input: {
   if (input.request.start < from) {
     throw new LeaveRuleError(
       "NOT_YET_ELIGIBLE",
-      `มีสิทธิ์${input.typeName}ตั้งแต่ ${buddhistDate.format(from)}`,
+      `มีสิทธิ์${input.typeName}ตั้งแต่ ${formatThaiDate(from)}`,
       "startDate",
     );
   }

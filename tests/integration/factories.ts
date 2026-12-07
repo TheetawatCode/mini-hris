@@ -65,30 +65,57 @@ export async function makeEmployee(options: EmployeeOptions = {}) {
   return { employee, user, actor };
 }
 
-export async function makeLeaveType(overrides: { code?: string; paid?: boolean; daysPerYear?: number } = {}) {
+type LeaveTypeOptions = {
+  code?: string;
+  nameTh?: string;
+  paid?: boolean;
+  daysPerYear?: number;
+  requiresAttachmentAfterDays?: number | null;
+  minServiceMonths?: number;
+};
+
+export async function makeLeaveType(overrides: LeaveTypeOptions = {}) {
   return db.leaveType.create({
     data: {
       code: overrides.code ?? `TYPE${next()}`,
-      nameTh: "ประเภทลาทดสอบ",
+      nameTh: overrides.nameTh ?? "ประเภทลาทดสอบ",
       daysPerYear: overrides.daysPerYear ?? 6,
       paid: overrides.paid ?? true,
+      requiresAttachmentAfterDays: overrides.requiresAttachmentAfterDays ?? null,
+      minServiceMonths: overrides.minServiceMonths ?? 0,
     },
   });
 }
 
-export async function makeLeave(employeeId: string, overrides: { status?: "PENDING" | "APPROVED" } = {}) {
-  const type = await makeLeaveType();
+type LeaveOptions = {
+  status?: "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+  leaveTypeId?: string;
+  startDate?: string;
+  endDate?: string;
+  workingDays?: string;
+};
+
+/** A leave row written directly (no service rules). Defaults: Mon 21 – Tue 22 Dec 2569, PENDING, 2 days. */
+export async function makeLeave(employeeId: string, overrides: LeaveOptions = {}) {
+  const leaveTypeId = overrides.leaveTypeId ?? (await makeLeaveType()).id;
+  const startDate = overrides.startDate ?? "2026-12-21";
   return db.leaveRequest.create({
     data: {
       employeeId,
-      leaveTypeId: type.id,
-      startDate: day("2026-12-21"),
-      endDate: day("2026-12-22"),
-      workingDays: "2",
+      leaveTypeId,
+      startDate: day(startDate),
+      endDate: day(overrides.endDate ?? (overrides.startDate ? startDate : "2026-12-22")),
+      workingDays: overrides.workingDays ?? "2",
       reason: "ทดสอบ",
       status: overrides.status ?? "PENDING",
     },
   });
+}
+
+/** A payroll run that is already LOCKED (no payslips needed for leave rules). */
+export async function makeLockedRun(year: number, month: number) {
+  const run = await db.payrollRun.create({ data: { year, month } });
+  return db.payrollRun.update({ where: { id: run.id }, data: { status: "LOCKED", lockedAt: new Date() } });
 }
 
 export async function makePayrollRun(overrides: { year?: number; month?: number } = {}) {
