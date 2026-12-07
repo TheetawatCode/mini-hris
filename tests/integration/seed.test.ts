@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { DEMO_ACCOUNTS } from "@/server/auth/demo";
+import { authorizeDemo, authorizePassword } from "@/server/auth/credentials";
+import { seedDatabase } from "../../prisma/seed";
+import { db, setupTestDb } from "./db";
+
+setupTestDb();
+
+const NOW = new Date("2026-12-07T05:00:00.000Z");
+const PASSWORD = "seed-test-password";
+
+describe("seed (docs/TEST_PLAN.md section 7)", () => {
+  it("creates 3 departments and 15 people: 2 HR, 3 managers, 10 employees", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+
+    expect(await db.department.count()).toBe(3);
+    expect(await db.employee.count()).toBe(15);
+    const roles = await db.user.groupBy({ by: ["role"], _count: true });
+    expect(Object.fromEntries(roles.map((r) => [r.role, r._count]))).toEqual({ HR: 2, MANAGER: 3, EMPLOYEE: 10 });
+  });
+
+  it("covers the payroll golden salaries and the July raise", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const salaries = new Set((await db.salaryChange.findMany()).map((s) => s.baseSalarySatang));
+    for (const baht of [15_000, 30_000, 50_000, 120_000, 40_000]) expect(salaries).toContain(baht * 100);
+
+    const raise = await db.salaryChange.findFirstOrThrow({ where: { baseSalarySatang: 4_000_000 } });
+    expect(raise.effectiveDate.toISOString().slice(0, 10)).toBe("2026-07-01");
+  });
+
+  it("has 2 approved unpaid days in March 2569 for a 30,000 employee", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const leave = await db.leaveRequest.findFirstOrThrow({
+      where: { status: "APPROVED", leaveType: { code: "UNPAID" } },
+      include: { employee: { include: { salaryChanges: true } } },
+    });
+    expect(leave.workingDays.toString()).toBe("2");
+    expect(leave.startDate.toISOString().slice(0, 7)).toBe("2026-03");
+    expect(leave.employee.salaryChanges.map((s) => s.baseSalarySatang)).toEqual([3_000_000]);
+  });
+
+  it("gives every manager-less person the MANAGER role and every report a manager", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const employees = await db.employee.findMany({ include: { user: true } });
+    for (const e of employees) {
+      if (e.managerId === null) expect(e.user?.role).toBe("MANAGER");
+      else expect(e.user?.role).not.toBe("MANAGER");
+    }
+  });
+
+  it("uses only example.com addresses", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const emails = (await db.user.findMany()).map((u) => u.email);
+    expect(emails.every((e) => e.endsWith("@example.com"))).toBe(true);
+  });
+
+  it("makes the demo employee report to the demo manager", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const employee = await db.user.findUniqueOrThrow({
+      where: { email: DEMO_ACCOUNTS.EMPLOYEE },
+      include: { employee: { include: { manager: { include: { user: true } } } } },
+    });
+    expect(employee.employee?.manager?.user?.email).toBe(DEMO_ACCOUNTS.MANAGER);
+  });
+
+  it("lets all three demo accounts and password login in, but not the former employee", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    for (const role of ["EMPLOYEE", "MANAGER", "HR"] as const) {
+      expect(await authorizeDemo(db, { role }, NOW, { DEMO_MODE: "true" })).toMatchObject({ role });
+    }
+    expect(await authorizePassword(db, { email: DEMO_ACCOUNTS.HR, password: PASSWORD }, NOW)).not.toBeNull();
+    expect(
+      await authorizePassword(db, { email: "ratchanee.i@example.com", password: PASSWORD }, NOW),
+    ).toBeNull();
+  });
+
+  it("is idempotent", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    await seedDatabase(db, { password: PASSWORD });
+    expect(await db.employee.count()).toBe(15);
+    expect(await db.salaryChange.count()).toBe(16);
+    expect(await db.leaveRequest.count()).toBe(2);
+    expect(await db.holiday.count()).toBe(21);
+  });
+});
