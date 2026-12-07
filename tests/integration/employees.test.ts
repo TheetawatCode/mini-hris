@@ -318,7 +318,7 @@ describe("accounts and roles", () => {
   });
 });
 
-describe("salary in a LOCKED payroll month", () => {
+describe("salary on or before the latest LOCKED payroll month", () => {
   const lock = async (year: number, month: number) => {
     const run = await makePayrollRun({ year, month });
     await db.payrollRun.update({ where: { id: run.id }, data: { status: "LOCKED", lockedAt: new Date() } });
@@ -340,6 +340,52 @@ describe("salary in a LOCKED payroll month", () => {
     await addSalaryChange(db, hr, id, { effectiveDate: "2027-02-01", baseSalary: "40000" });
     await addSalaryChange(db, hr, id, { effectiveDate: "2027-03-01", baseSalary: "41000" });
     expect(await db.salaryChange.count({ where: { employeeId: id } })).toBe(3);
+  });
+
+  it.each(["2026-10-01", "2026-12-31", "2025-06-01"])(
+    "with only December locked, refuses a change effective %s",
+    async (effectiveDate) => {
+      const { employee } = await makeEmployee({ departmentId });
+      await lock(2026, 12);
+      const before = await counts();
+      const errors = await fieldErrors(addSalaryChange(db, hr, employee.id, { effectiveDate, baseSalary: "40000" }));
+      expect(errors).toEqual({ effectiveDate: SALARY_MONTH_LOCKED });
+      expect(await counts()).toEqual(before);
+    },
+  );
+
+  it("goes by the latest locked run, whatever order the runs were locked in", async () => {
+    const { employee } = await makeEmployee({ departmentId });
+    await lock(2027, 2);
+    await lock(2026, 12);
+    const errors = await fieldErrors(
+      addSalaryChange(db, hr, employee.id, { effectiveDate: "2027-02-28", baseSalary: "40000" }),
+    );
+    expect(errors).toHaveProperty("effectiveDate");
+    await addSalaryChange(db, hr, employee.id, { effectiveDate: "2027-03-01", baseSalary: "40000" });
+  });
+
+  it("refuses a new start date inside the closed period, for new and existing employees", async () => {
+    const { id } = await createEmployee(db, hr, form(), TODAY);
+    await lock(2026, 12);
+    const before = await counts();
+    const created = createEmployee(
+      db,
+      hr,
+      form({ code: "N002", email: "second@example.com", startDate: "2026-10-01" }),
+      TODAY,
+    );
+    expect(await fieldErrors(created)).toEqual({ startDate: SALARY_MONTH_LOCKED });
+    const moved = updateEmployee(db, hr, id, form({ startDate: "2026-10-01" }), TODAY);
+    expect(await fieldErrors(moved)).toEqual({ startDate: SALARY_MONTH_LOCKED });
+    expect(await counts()).toEqual(before);
+  });
+
+  it("still allows other edits when the unchanged start date is in the closed period", async () => {
+    const { id } = await createEmployee(db, hr, form(), TODAY);
+    await lock(2026, 12);
+    await updateEmployee(db, hr, id, form({ position: "ตำแหน่งใหม่" }), TODAY);
+    expect(await db.employee.findUniqueOrThrow({ where: { id } })).toMatchObject({ position: "ตำแหน่งใหม่" });
   });
 
   it("also covers the first salary of a new employee", async () => {
