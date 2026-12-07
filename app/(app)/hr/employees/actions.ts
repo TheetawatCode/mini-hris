@@ -7,7 +7,7 @@ import { getDb } from "@/server/db/client";
 import { addSalaryChange, createEmployee, endEmployment, updateEmployee } from "@/server/services/employees";
 import { NotFoundError, ValidationError } from "@/server/services/errors";
 import { businessToday } from "@/server/clock";
-import type { FormState } from "./form-state";
+import type { FormState } from "@/components/form-state";
 
 const values = (form: FormData) =>
   Object.fromEntries([...form].filter((entry): entry is [string, string] => typeof entry[1] === "string"));

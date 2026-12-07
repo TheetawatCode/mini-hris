@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Role } from "@/server/db/generated/enums";
 import { Icon } from "./icons";
-import { navigationFor, pageTitle } from "./navigation";
+import { currentHref, navigationFor, pageTitle } from "./navigation";
 
 const ROLE_LABEL: Record<Role, string> = { EMPLOYEE: "พนักงาน", MANAGER: "หัวหน้า", HR: "HR" };
 
@@ -23,9 +23,15 @@ function Nav({ role, pathname, collapsible, onNavigate }: NavProps) {
     collapsible ? "md:max-lg:justify-center md:max-lg:px-0" : ""
   }`;
 
+  const sections = navigationFor(role);
+  const active = currentHref(
+    sections.flatMap((section) => section.items),
+    pathname,
+  );
+
   return (
     <nav aria-label="เมนูหลัก" className="space-y-(--space-6) px-(--space-3) py-(--space-4)">
-      {navigationFor(role).map((section) => (
+      {sections.map((section) => (
         <div key={section.title}>
           <p
             className={`px-(--space-3) text-caption text-on-navy-muted ${
@@ -37,7 +43,7 @@ function Nav({ role, pathname, collapsible, onNavigate }: NavProps) {
           </p>
           <ul className="mt-(--space-1) space-y-(--space-1)">
             {section.items.map((item) => {
-              const current = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const current = item.href === active;
               return (
                 <li key={item.href}>
                   {item.ready ? (

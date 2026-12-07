@@ -31,7 +31,8 @@ export function ActionForm({
       action={action}
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
+        // Include the clicked button, so one form can have "save draft" and "submit".
+        const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
         startTransition(() => action(data));
       }}
     >

@@ -27,3 +27,27 @@ export function EmployeeStatusBadge({ status }: { status: keyof typeof STATUS })
     </span>
   );
 }
+
+export type LeaveStatus = "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+/** Design System leave statuses: always icon + word. */
+const LEAVE_STATUS = {
+  DRAFT: { label: "ฉบับร่าง", icon: "draft", tone: "bg-surface text-ink-muted" },
+  PENDING: { label: "รออนุมัติ", icon: "clock", tone: "bg-warning-tint text-warning" },
+  APPROVED: { label: "อนุมัติแล้ว", icon: "check", tone: "bg-success-tint text-success" },
+  REJECTED: { label: "ไม่อนุมัติ", icon: "rejected", tone: "bg-danger-tint text-danger" },
+  CANCELLED: { label: "ยกเลิกแล้ว", icon: "ended", tone: "bg-surface text-ink-muted" },
+} as const;
+
+export function LeaveStatusBadge({ status }: { status: LeaveStatus }) {
+  const { label, icon, tone } = LEAVE_STATUS[status];
+  return (
+    <span
+      data-status={status}
+      className={`inline-flex items-center gap-(--space-1) whitespace-nowrap rounded-pill px-(--space-2) text-caption ${tone}`}
+    >
+      <Icon name={icon} className="size-3.5" />
+      {label}
+    </span>
+  );
+}
