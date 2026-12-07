@@ -1,6 +1,8 @@
 node_modules/
 .next/
 coverage/
+playwright-report/
+test-results/
 src/server/db/generated/
 next-env.d.ts
 *.tsbuildinfo
