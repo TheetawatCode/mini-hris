@@ -1,0 +1,10 @@
+node_modules/
+.next/
+coverage/
+src/server/db/generated/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
