@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { requireUser, UnauthenticatedError } from "@/server/auth";
 import { isDemoMode } from "@/server/auth/demo";
 import { LoginForm } from "./login-form";
 
@@ -9,6 +11,15 @@ export default async function LoginPage() {
   // DEMO_MODE is read per request, so turning it off takes effect without a rebuild.
   await connection();
   const demo = isDemoMode();
+
+  const signedIn = await requireUser().then(
+    () => true,
+    (error: unknown) => {
+      if (error instanceof UnauthenticatedError) return false;
+      throw error;
+    },
+  );
+  if (signedIn) redirect("/");
 
   return (
     <main className="grid min-h-dvh place-items-center bg-navy p-(--space-4)">

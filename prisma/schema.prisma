@@ -42,7 +42,8 @@ model User {
   email        String    @unique
   name         String
   role         Role      @default(EMPLOYEE)
-  passwordHash String
+  /// Null: the account is not activated yet and cannot sign in with a password.
+  passwordHash String?
   employeeId   String?   @unique
   employee     Employee? @relation(fields: [employeeId], references: [id])
   createdAt    DateTime  @default(now())
