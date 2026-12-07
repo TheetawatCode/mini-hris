@@ -185,12 +185,17 @@ async function checkReferences(tx: Tx, id: string | null, profile: Profile, toda
   if (Object.keys(errors).length) throw new ValidationError(errors);
 }
 
-/** A salary may not take effect in a month whose payroll run is LOCKED. */
-async function assertMonthOpen(tx: Tx, date: Date, field: string) {
-  // FOR SHARE: a lock being committed right now is waited for, not missed.
+/**
+ * Payroll is closed up to the end of the latest LOCKED month: no salary or start date may fall
+ * on or before it, including earlier months that never had a run.
+ */
+async function assertPayrollOpen(tx: Tx, date: Date, field: string) {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
+  // Runs for this month or later. FOR SHARE: a lock being committed right now is waited for, not missed.
   const runs = await tx.$queryRaw<{ status: string }[]>`
     SELECT "status"::text AS "status" FROM "PayrollRun"
-    WHERE "year" = ${date.getUTCFullYear()} AND "month" = ${date.getUTCMonth() + 1}
+    WHERE ("year", "month") >= (${year}::int, ${month}::int)
     FOR SHARE`;
   if (runs.some((run) => run.status === "LOCKED")) throw new ValidationError({ [field]: SALARY_MONTH_LOCKED });
 }
@@ -236,7 +241,7 @@ export async function createEmployee(db: PrismaClient, actor: Actor, input: unkn
   return explainDuplicates(
     db.$transaction(async (tx) => {
       await checkReferences(tx, null, profile, today);
-      await assertMonthOpen(tx, profile.startDate, "startDate");
+      await assertPayrollOpen(tx, profile.startDate, "startDate");
       const employee = await tx.employee.create({
         data: {
           ...profile,
@@ -278,6 +283,11 @@ export async function updateEmployee(
         },
       });
       if (!existing) throw new NotFoundError("ไม่พบพนักงาน");
+
+      // Only a new value is checked, so older records stay editable.
+      if (iso(profile.startDate) !== iso(existing.startDate)) {
+        await assertPayrollOpen(tx, profile.startDate, "startDate");
+      }
 
       const { user } = existing;
       const roleChanged = user !== null && user.role !== role;
@@ -389,7 +399,7 @@ export async function addSalaryChange(db: PrismaClient, actor: Actor, employeeId
         throw new ValidationError({ effectiveDate: "วันที่มีผลต้องไม่หลังวันสุดท้ายของการทำงาน" });
       }
 
-      await assertMonthOpen(tx, effectiveDate, "effectiveDate");
+      await assertPayrollOpen(tx, effectiveDate, "effectiveDate");
 
       const previous = await tx.salaryChange.findFirst({
         where: { employeeId, effectiveDate: { lte: effectiveDate } },
