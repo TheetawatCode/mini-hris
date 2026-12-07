@@ -19,6 +19,7 @@ export type EmployeeDefaults = {
   email: string;
   departmentId: string;
   position: string;
+  role: "EMPLOYEE" | "MANAGER" | "HR";
   managerId: string;
   startDate: string;
   ssoEnrolled: boolean;
@@ -31,6 +32,7 @@ const EMPTY: EmployeeDefaults = {
   email: "",
   departmentId: "",
   position: "",
+  role: "EMPLOYEE",
   managerId: "",
   startDate: "",
   ssoEnrolled: true,
@@ -41,11 +43,14 @@ export function EmployeeForm({
   employee,
   options,
   version,
+  locked = {},
 }: {
   employee?: { id: string } & EmployeeDefaults;
   options: Options;
   /** Changes after each save: the fields remount with the stored values, the success message stays. */
   version?: number;
+  /** Fields that may not change, with the reason shown under each. The service enforces this too. */
+  locked?: { email?: string; role?: string };
 }) {
   const [state, action, pending] = useActionState(
     employee ? updateEmployeeAction.bind(null, employee.id) : createEmployeeAction,
@@ -55,8 +60,18 @@ export function EmployeeForm({
   const errors = state.fieldErrors;
 
   const text = (name: "code" | "firstNameTh" | "lastNameTh" | "email" | "position", label: string, type = "text") => (
-    <Field label={label} name={name} error={errors[name]}>
-      {(props) => <input {...props} type={type} autoComplete="off" required defaultValue={defaults[name]} />}
+    <Field label={label} name={name} error={errors[name]} hint={name === "email" ? locked.email : undefined}>
+      {(props) => (
+        <input
+          {...props}
+          type={type}
+          autoComplete="off"
+          required
+          defaultValue={defaults[name]}
+          readOnly={name === "email" && Boolean(locked.email)}
+          className={`${props.className} read-only:bg-surface`}
+        />
+      )}
     </Field>
   );
 
@@ -80,6 +95,19 @@ export function EmployeeForm({
           )}
         </Field>
         {text("position", "ตำแหน่ง")}
+        <Field label="บทบาทในระบบ" name="role" error={errors.role} hint={locked.role}>
+          {(props) => (
+            <>
+              <select {...props} defaultValue={defaults.role} disabled={Boolean(locked.role)}>
+                <option value="EMPLOYEE">พนักงาน</option>
+                <option value="MANAGER">หัวหน้า</option>
+                <option value="HR">HR</option>
+              </select>
+              {/* A disabled control is not submitted. */}
+              {locked.role && <input type="hidden" name="role" value={defaults.role} />}
+            </>
+          )}
+        </Field>
         <Field label="หัวหน้า" name="managerId" error={errors.managerId}>
           {(props) => (
             <select {...props} defaultValue={defaults.managerId}>

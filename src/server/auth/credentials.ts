@@ -35,7 +35,7 @@ export async function authorizePassword(db: Db, input: unknown, now: Date): Prom
     select: { id: true, passwordHash: true },
   });
   const ok = await compare(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !ok) return null;
+  if (!user?.passwordHash || !ok) return null;
   return loadActor(db, user.id, now);
 }
 

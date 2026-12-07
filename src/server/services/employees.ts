@@ -2,8 +2,10 @@
  * Employee use cases (SPEC §3.1). Every function checks the policy; every write also records an
  * AuditLog row in the same transaction. `today` is the Bangkok calendar day, passed in by the caller.
  * Employees are never deleted, and SalaryChange rows are only ever added.
+ * `env` is only read for DEMO_MODE, which protects the three demo accounts.
  */
 import type { Actor } from "@/server/auth/actor";
+import { isProtectedDemoAccount } from "@/server/auth/demo";
 import { assertAllowed, canManageEmployees } from "@/server/auth/policy";
 import { Prisma, type PrismaClient } from "@/server/db/generated/client";
 import {
@@ -16,6 +18,11 @@ import {
 import { NotFoundError, ValidationError } from "./errors";
 
 type Tx = Prisma.TransactionClient;
+type Env = Record<string, string | undefined>;
+
+export const SALARY_MONTH_LOCKED = "เดือนนี้ปิดรอบเงินเดือนแล้ว เลือกวันที่มีผลหลังรอบล่าสุด";
+export const DEMO_ACCOUNT_PROTECTED =
+  "บัญชีสาธิต: ขณะเปิดโหมดสาธิต เปลี่ยนอีเมล บทบาท หรือบันทึกการพ้นสภาพไม่ได้";
 
 export type EmployeeStatus = "ACTIVE" | "ENDED";
 export type EmployeeFilters = { q?: string; departmentId?: string; status?: EmployeeStatus };
@@ -63,9 +70,15 @@ export async function listEmployees(db: PrismaClient, actor: Actor, filters: Emp
       position: true,
       endDate: true,
       department: { select: { name: true } },
+      user: { select: { passwordHash: true } },
     },
   });
-  return rows.map((row) => ({ ...row, status: employeeStatus(row.endDate, today) }));
+  // The hash never leaves the service; callers only learn whether there is one.
+  return rows.map(({ user, ...row }) => ({
+    ...row,
+    status: employeeStatus(row.endDate, today),
+    accountActive: Boolean(user?.passwordHash),
+  }));
 }
 
 /** Choices for the filters and the form. `excludeId` keeps a person out of their own manager list. */
@@ -82,28 +95,39 @@ export async function getEmployeeFormOptions(db: PrismaClient, actor: Actor, tod
   return { departments, managers };
 }
 
-export async function getEmployee(db: PrismaClient, actor: Actor, id: string, today: Date) {
+export async function getEmployee(
+  db: PrismaClient,
+  actor: Actor,
+  id: string,
+  today: Date,
+  env: Env = process.env,
+) {
   assertAllowed(canManageEmployees(actor));
   const employee = await db.employee.findUnique({
     where: { id },
     include: {
       manager: { select: { id: true, code: true, firstNameTh: true, lastNameTh: true } },
       salaryChanges: { orderBy: { effectiveDate: "desc" } },
-      user: { select: { id: true } },
+      user: { select: { role: true, email: true, passwordHash: true } },
       _count: { select: { reports: { where: activeOn(today) } } },
     },
   });
   if (!employee) throw new NotFoundError("ไม่พบพนักงาน");
   const current = employee.salaryChanges.find((change) => change.effectiveDate <= today);
+  const { user, ...rest } = employee;
   return {
-    ...employee,
+    ...rest,
+    role: user?.role ?? null,
+    accountActive: Boolean(user?.passwordHash),
+    isDemoAccount: user !== null && isProtectedDemoAccount(user.email, env),
     status: employeeStatus(employee.endDate, today),
     currentSalaryChangeId: current?.id ?? null,
     isSelf: actor.employeeId === employee.id,
   };
 }
 
-type Profile = ReturnType<typeof employeeProfileSchema.parse>;
+/** The Employee columns of the form. `role` belongs to the User and is handled apart. */
+type Profile = Omit<ReturnType<typeof employeeProfileSchema.parse>, "role">;
 
 const snapshot = (profile: Profile) => ({ ...profile, startDate: iso(profile.startDate) });
 
@@ -161,6 +185,16 @@ async function checkReferences(tx: Tx, id: string | null, profile: Profile, toda
   if (Object.keys(errors).length) throw new ValidationError(errors);
 }
 
+/** A salary may not take effect in a month whose payroll run is LOCKED. */
+async function assertMonthOpen(tx: Tx, date: Date, field: string) {
+  // FOR SHARE: a lock being committed right now is waited for, not missed.
+  const runs = await tx.$queryRaw<{ status: string }[]>`
+    SELECT "status"::text AS "status" FROM "PayrollRun"
+    WHERE "year" = ${date.getUTCFullYear()} AND "month" = ${date.getUTCMonth() + 1}
+    FOR SHARE`;
+  if (runs.some((run) => run.status === "LOCKED")) throw new ValidationError({ [field]: SALARY_MONTH_LOCKED });
+}
+
 /** True when `employeeId` is `bossId` or sits anywhere below them. */
 async function reportsTo(tx: Tx, employeeId: string, bossId: string): Promise<boolean> {
   const seen = new Set<string>();
@@ -191,20 +225,29 @@ async function explainDuplicates<T>(work: Promise<T>, errors: Record<string, str
 
 const DUPLICATE_PROFILE = { form: "รหัสพนักงานหรืออีเมลนี้ถูกใช้แล้ว" };
 
-/** Creates the employee and their first salary, effective on the start date. No login is created. */
+/**
+ * Creates the employee, their account (no password yet, so it cannot sign in) and their first salary,
+ * effective on the start date.
+ */
 export async function createEmployee(db: PrismaClient, actor: Actor, input: unknown, today: Date) {
   assertAllowed(canManageEmployees(actor));
-  const { baseSalary, ...profile } = parseInput(newEmployeeSchema, input);
+  const { baseSalary, role, ...profile } = parseInput(newEmployeeSchema, input);
 
   return explainDuplicates(
     db.$transaction(async (tx) => {
       await checkReferences(tx, null, profile, today);
+      await assertMonthOpen(tx, profile.startDate, "startDate");
       const employee = await tx.employee.create({
-        data: { ...profile, salaryChanges: { create: { effectiveDate: profile.startDate, baseSalarySatang: baseSalary } } },
+        data: {
+          ...profile,
+          salaryChanges: { create: { effectiveDate: profile.startDate, baseSalarySatang: baseSalary } },
+          user: { create: { email: profile.email, name: `${profile.firstNameTh} ${profile.lastNameTh}`, role } },
+        },
         select: { id: true },
       });
       await audit(tx, actor, "employee.create", employee.id, null, {
         ...snapshot(profile),
+        role,
         baseSalarySatang: baseSalary,
       });
       return employee;
@@ -214,17 +257,40 @@ export async function createEmployee(db: PrismaClient, actor: Actor, input: unkn
 }
 
 /** Edits the profile only. Salary goes through addSalaryChange, leaving through endEmployment. */
-export async function updateEmployee(db: PrismaClient, actor: Actor, id: string, input: unknown, today: Date) {
+export async function updateEmployee(
+  db: PrismaClient,
+  actor: Actor,
+  id: string,
+  input: unknown,
+  today: Date,
+  env: Env = process.env,
+) {
   assertAllowed(canManageEmployees(actor));
-  const profile = parseInput(employeeProfileSchema, input);
+  const { role, ...profile } = parseInput(employeeProfileSchema, input);
 
   await explainDuplicates(
     db.$transaction(async (tx) => {
       const existing = await tx.employee.findUnique({
         where: { id },
-        include: { salaryChanges: { orderBy: { effectiveDate: "asc" }, take: 1 } },
+        include: {
+          salaryChanges: { orderBy: { effectiveDate: "asc" }, take: 1 },
+          user: { select: { id: true, email: true, role: true } },
+        },
       });
       if (!existing) throw new NotFoundError("ไม่พบพนักงาน");
+
+      const { user } = existing;
+      const roleChanged = user !== null && user.role !== role;
+      if (user && isProtectedDemoAccount(user.email, env)) {
+        const refused: Record<string, string> = {};
+        if (profile.email !== user.email) refused.email = DEMO_ACCOUNT_PROTECTED;
+        if (roleChanged) refused.role = DEMO_ACCOUNT_PROTECTED;
+        if (Object.keys(refused).length) throw new ValidationError(refused);
+      }
+      // Demoting yourself would lock you out, possibly leaving no HR at all.
+      if (roleChanged && actor.employeeId === id) {
+        throw new ValidationError({ role: "เปลี่ยนบทบาทของตัวเองไม่ได้" });
+      }
 
       // An unchanged manager who has since left must not block other edits.
       const managerUnchanged = profile.managerId === existing.managerId;
@@ -239,11 +305,26 @@ export async function updateEmployee(db: PrismaClient, actor: Actor, id: string,
       }
 
       await tx.employee.update({ where: { id }, data: profile });
-      // The login mirrors the employee's name and email.
-      await tx.user.updateMany({
+      // The account mirrors the employee's name and email. Older records may not have one yet.
+      const account = { name: `${profile.firstNameTh} ${profile.lastNameTh}`, email: profile.email, role };
+      const saved = await tx.user.upsert({
         where: { employeeId: id },
-        data: { name: `${profile.firstNameTh} ${profile.lastNameTh}`, email: profile.email },
+        update: account,
+        create: { ...account, employeeId: id },
+        select: { id: true },
       });
+      if (!user || roleChanged) {
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.userId,
+            action: "user.role_change",
+            entity: "User",
+            entityId: saved.id,
+            before: user ? { role: user.role } : Prisma.DbNull,
+            after: { role },
+          },
+        });
+      }
 
       const previous = Object.fromEntries(
         (Object.keys(profile) as (keyof Profile)[]).map((key) => {
@@ -258,15 +339,25 @@ export async function updateEmployee(db: PrismaClient, actor: Actor, id: string,
 }
 
 /** Soft delete (พ้นสภาพ): sets endDate. The row, its salary history and payslips stay. */
-export async function endEmployment(db: PrismaClient, actor: Actor, id: string, input: unknown) {
+export async function endEmployment(
+  db: PrismaClient,
+  actor: Actor,
+  id: string,
+  input: unknown,
+  env: Env = process.env,
+) {
   assertAllowed(canManageEmployees(actor));
   // Ending your own record would lock you out, possibly leaving no HR at all.
   assertAllowed(actor.employeeId !== id, "บันทึกการพ้นสภาพของตัวเองไม่ได้");
   const { endDate } = parseInput(endEmploymentSchema, input);
 
   await db.$transaction(async (tx) => {
-    const existing = await tx.employee.findUnique({ where: { id }, select: { startDate: true } });
+    const existing = await tx.employee.findUnique({
+      where: { id },
+      select: { startDate: true, user: { select: { email: true } } },
+    });
     if (!existing) throw new NotFoundError("ไม่พบพนักงาน");
+    assertAllowed(!(existing.user && isProtectedDemoAccount(existing.user.email, env)), DEMO_ACCOUNT_PROTECTED);
     if (endDate < existing.startDate) {
       throw new ValidationError({ endDate: "วันสุดท้ายของการทำงานต้องไม่ก่อนวันเริ่มงาน" });
     }
@@ -297,6 +388,8 @@ export async function addSalaryChange(db: PrismaClient, actor: Actor, employeeId
       if (employee.endDate && effectiveDate > employee.endDate) {
         throw new ValidationError({ effectiveDate: "วันที่มีผลต้องไม่หลังวันสุดท้ายของการทำงาน" });
       }
+
+      await assertMonthOpen(tx, effectiveDate, "effectiveDate");
 
       const previous = await tx.salaryChange.findFirst({
         where: { employeeId, effectiveDate: { lte: effectiveDate } },

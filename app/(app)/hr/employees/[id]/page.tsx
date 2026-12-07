@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { formatDate } from "@/components/format";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
-import { EmployeeStatusBadge } from "@/components/status-badge";
+import { EmployeeStatusBadge, InactiveAccountBadge } from "@/components/status-badge";
 import { card } from "@/components/ui";
 import { formatBaht } from "@/domain/money";
 import { requirePageRole } from "@/server/auth/page";
 import { getDb } from "@/server/db/client";
-import { getEmployee, getEmployeeFormOptions } from "@/server/services/employees";
+import { DEMO_ACCOUNT_PROTECTED, getEmployee, getEmployeeFormOptions } from "@/server/services/employees";
 import { NotFoundError } from "@/server/services/errors";
 import { bangkokToday } from "@/server/time";
 import { EmployeeForm } from "../employee-form";
@@ -60,19 +60,35 @@ export default async function EmployeePage({
           </p>
           <p className="mt-(--space-1) flex flex-wrap items-center gap-(--space-2)">
             <EmployeeStatusBadge status={employee.status} />
+            {!employee.accountActive && <InactiveAccountBadge />}
             {employee.endDate && (
               <span className="text-body-sm text-ink-muted">ทำงานถึง {formatDate(employee.endDate)}</span>
             )}
           </p>
         </div>
-        {!employee.endDate && !employee.isSelf && (
+        {!employee.endDate && !employee.isSelf && !employee.isDemoAccount && (
           <EndEmployment employeeId={employee.id} name={name} today={iso(today)} reports={employee._count.reports} />
         )}
       </div>
 
+      {employee.isDemoAccount && (
+        <p className="flex items-center gap-(--space-2) rounded-sm bg-warning-tint px-(--space-3) py-(--space-2) text-body-sm text-warning">
+          <Icon name="alert" className="size-4" />
+          {DEMO_ACCOUNT_PROTECTED}
+        </p>
+      )}
+
       <EmployeeForm
         version={employee.updatedAt.getTime()}
         options={options}
+        locked={{
+          email: employee.isDemoAccount ? "บัญชีสาธิต แก้ไขไม่ได้" : undefined,
+          role: employee.isDemoAccount
+            ? "บัญชีสาธิต แก้ไขไม่ได้"
+            : employee.isSelf
+              ? "เปลี่ยนบทบาทของตัวเองไม่ได้"
+              : undefined,
+        }}
         employee={{
           id: employee.id,
           code: employee.code,
@@ -81,6 +97,7 @@ export default async function EmployeePage({
           email: employee.email,
           departmentId: employee.departmentId,
           position: employee.position,
+          role: employee.role ?? "EMPLOYEE",
           managerId: employee.managerId ?? "",
           startDate: iso(employee.startDate),
           ssoEnrolled: employee.ssoEnrolled,

@@ -1,6 +1,8 @@
 /** Employee service (SPEC §3.1): happy paths, permissions (TEST_PLAN §4) and rule violations. */
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "@/server/auth/actor";
+import { authorizePassword } from "@/server/auth/credentials";
+import { DEMO_ACCOUNTS } from "@/server/auth/demo";
 import { ForbiddenError } from "@/server/auth/errors";
 import {
   addSalaryChange,
@@ -9,11 +11,12 @@ import {
   getEmployee,
   getEmployeeFormOptions,
   listEmployees,
+  SALARY_MONTH_LOCKED,
   updateEmployee,
 } from "@/server/services/employees";
 import { NotFoundError, ValidationError } from "@/server/services/errors";
 import { db, setupTestDb } from "./db";
-import { day, makeDepartment, makeEmployee } from "./factories";
+import { day, makeDepartment, makeEmployee, makePayrollRun } from "./factories";
 
 setupTestDb();
 
@@ -34,6 +37,7 @@ const form = (overrides: Record<string, string | undefined> = {}) => ({
   email: "New.Person@example.com",
   departmentId,
   position: "พนักงานขาย",
+  role: "EMPLOYEE",
   managerId: "",
   startDate: "2026-12-01",
   ssoEnrolled: "on",
@@ -268,5 +272,123 @@ describe("listEmployees", () => {
     expect(await codes({ q: `${left.employee.firstNameTh} สมมติ` })).toEqual([left.employee.code]);
     expect(await codes({ q: lastDay.employee.email.toUpperCase() })).toEqual([lastDay.employee.code]);
     expect(await codes({ q: "ไม่มีคนนี้" })).toEqual([]);
+  });
+});
+
+describe("accounts and roles", () => {
+  it("creates an account with the chosen role and no password, which cannot sign in", async () => {
+    const { id } = await createEmployee(db, hr, form({ role: "MANAGER" }), TODAY);
+    const user = await db.user.findUniqueOrThrow({ where: { employeeId: id } });
+    expect(user).toMatchObject({ email: "new.person@example.com", role: "MANAGER", passwordHash: null });
+    expect(await authorizePassword(db, { email: user.email, password: "anything" }, TODAY)).toBeNull();
+    expect(await getEmployee(db, hr, id, TODAY)).toMatchObject({ role: "MANAGER", accountActive: false });
+    const row = (await listEmployees(db, hr, { q: "N001" }, TODAY))[0]!;
+    expect(row.accountActive).toBe(false);
+    expect(row).not.toHaveProperty("user");
+  });
+
+  it("requires a known role", async () => {
+    expect(await fieldErrors(createEmployee(db, hr, form({ role: "ADMIN" }), TODAY))).toHaveProperty("role");
+  });
+
+  it("audits a role change, and only a change", async () => {
+    const { id } = await createEmployee(db, hr, form(), TODAY);
+    const { id: userId } = await db.user.findUniqueOrThrow({ where: { employeeId: id } });
+
+    await updateEmployee(db, hr, id, form(), TODAY);
+    expect(await db.auditLog.count({ where: { action: "user.role_change" } })).toBe(0);
+
+    await updateEmployee(db, hr, id, form({ role: "HR" }), TODAY);
+    expect(await db.auditLog.findFirstOrThrow({ where: { action: "user.role_change" } })).toMatchObject({
+      actorId: hr.userId,
+      entity: "User",
+      entityId: userId,
+      before: { role: "EMPLOYEE" },
+      after: { role: "HR" },
+    });
+  });
+
+  it("does not let HR change their own role", async () => {
+    const { code, email } = await db.employee.findUniqueOrThrow({ where: { id: hr.employeeId! } });
+    const errors = await fieldErrors(
+      updateEmployee(db, hr, hr.employeeId!, form({ code, email, startDate: "2024-01-01" }), TODAY),
+    );
+    expect(errors).toHaveProperty("role");
+    expect(await db.user.findUniqueOrThrow({ where: { id: hr.userId } })).toMatchObject({ role: "HR" });
+  });
+});
+
+describe("salary in a LOCKED payroll month", () => {
+  const lock = async (year: number, month: number) => {
+    const run = await makePayrollRun({ year, month });
+    await db.payrollRun.update({ where: { id: run.id }, data: { status: "LOCKED", lockedAt: new Date() } });
+  };
+
+  it.each(["2027-01-01", "2027-01-31"])("refuses a change effective %s and writes nothing", async (effectiveDate) => {
+    const { id } = await createEmployee(db, hr, form(), TODAY);
+    await lock(2027, 1);
+    const before = await counts();
+    const errors = await fieldErrors(addSalaryChange(db, hr, id, { effectiveDate, baseSalary: "40000" }));
+    expect(errors).toEqual({ effectiveDate: SALARY_MONTH_LOCKED });
+    expect(await counts()).toEqual(before);
+  });
+
+  it("allows the month after, and a month whose run is not locked yet", async () => {
+    const { id } = await createEmployee(db, hr, form(), TODAY);
+    await lock(2027, 1);
+    await makePayrollRun({ year: 2027, month: 3 });
+    await addSalaryChange(db, hr, id, { effectiveDate: "2027-02-01", baseSalary: "40000" });
+    await addSalaryChange(db, hr, id, { effectiveDate: "2027-03-01", baseSalary: "41000" });
+    expect(await db.salaryChange.count({ where: { employeeId: id } })).toBe(3);
+  });
+
+  it("also covers the first salary of a new employee", async () => {
+    await lock(2026, 12);
+    const before = await counts();
+    const errors = await fieldErrors(createEmployee(db, hr, form(), TODAY));
+    expect(errors).toEqual({ startDate: SALARY_MONTH_LOCKED });
+    expect(await counts()).toEqual(before);
+  });
+});
+
+describe("demo accounts", () => {
+  const DEMO = { DEMO_MODE: "true" };
+  const OFF = { DEMO_MODE: "false" };
+
+  async function demoEmployee(email: string) {
+    const { employee, user } = await makeEmployee({ departmentId });
+    await db.employee.update({ where: { id: employee.id }, data: { email } });
+    await db.user.update({ where: { id: user.id }, data: { email } });
+    const input = (overrides: Record<string, string> = {}) =>
+      form({ code: employee.code, email, startDate: "2024-01-01", ...overrides });
+    return { id: employee.id, input };
+  }
+
+  it.each(Object.values(DEMO_ACCOUNTS))("%s keeps its email, role and employment in demo mode", async (email) => {
+    const { id, input } = await demoEmployee(email);
+    const before = await counts();
+
+    const errors = await fieldErrors(
+      updateEmployee(db, hr, id, input({ email: "changed@example.com", role: "MANAGER" }), TODAY, DEMO),
+    );
+    expect(Object.keys(errors).sort()).toEqual(["email", "role"]);
+    await expect(endEmployment(db, hr, id, { endDate: "2026-12-31" }, DEMO)).rejects.toBeInstanceOf(ForbiddenError);
+
+    expect(await counts()).toEqual(before);
+    expect(await db.employee.findUniqueOrThrow({ where: { id } })).toMatchObject({ email, endDate: null });
+    expect(await getEmployee(db, hr, id, TODAY, DEMO)).toMatchObject({ isDemoAccount: true });
+  });
+
+  it("allows other edits in demo mode", async () => {
+    const { id, input } = await demoEmployee(DEMO_ACCOUNTS.EMPLOYEE);
+    await updateEmployee(db, hr, id, input(), TODAY, DEMO);
+    expect(await db.employee.findUniqueOrThrow({ where: { id } })).toMatchObject({ firstNameTh: "ใหม่" });
+  });
+
+  it("is not protected when demo mode is off", async () => {
+    const { id, input } = await demoEmployee(DEMO_ACCOUNTS.EMPLOYEE);
+    await updateEmployee(db, hr, id, input({ email: "changed@example.com", role: "MANAGER" }), TODAY, OFF);
+    await endEmployment(db, hr, id, { endDate: "2026-12-31" }, OFF);
+    expect(await db.employee.findUniqueOrThrow({ where: { id } })).toMatchObject({ email: "changed@example.com" });
   });
 });

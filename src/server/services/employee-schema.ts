@@ -45,6 +45,8 @@ const profileShape = {
     .pipe(z.email("รูปแบบอีเมลไม่ถูกต้อง")),
   departmentId: z.string({ error: "กรุณาเลือกแผนก" }).min(1, "กรุณาเลือกแผนก"),
   position: text("ตำแหน่ง", 150),
+  /** The role of the employee's account (User.role). */
+  role: z.enum(["EMPLOYEE", "MANAGER", "HR"], { error: "กรุณาเลือกบทบาท" }),
   managerId: z
     .string()
     .optional()

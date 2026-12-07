@@ -15,7 +15,7 @@ export default async function NewEmployeePage() {
   return (
     <div className="space-y-(--space-4)">
       <EmployeeForm options={toFormOptions(options)} />
-      <p className="text-body-sm text-ink-muted">การเพิ่มพนักงานยังไม่สร้างบัญชีเข้าสู่ระบบ</p>
+      <p className="text-body-sm text-ink-muted">ระบบจะสร้างบัญชีที่ยังไม่เปิดใช้ พนักงานยังเข้าสู่ระบบไม่ได้</p>
     </div>
   );
 }

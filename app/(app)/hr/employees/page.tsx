@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmployeeStatusBadge } from "@/components/status-badge";
+import { EmployeeStatusBadge, InactiveAccountBadge } from "@/components/status-badge";
 import { formatDate } from "@/components/format";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
@@ -137,6 +137,11 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
                   <td className="px-(--space-4)">{employee.position}</td>
                   <td className="px-(--space-4)">
                     <EmployeeStatusBadge status={employee.status} />
+                    {!employee.accountActive && (
+                      <span className="block">
+                        <InactiveAccountBadge />
+                      </span>
+                    )}
                     {employee.endDate && (
                       <span className="block text-caption text-ink-muted">
                         ทำงานถึง {formatDate(employee.endDate)}
