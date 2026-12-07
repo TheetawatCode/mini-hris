@@ -1,3 +1,4 @@
+import { businessToday } from "@/server/clock";
 import { getDb } from "@/server/db/client";
 import { auth } from "./auth";
 import { createGuards } from "./guards";
@@ -9,7 +10,7 @@ import { createGuards } from "./guards";
 export const { requireUser, requireRole, requireSelfOrRole } = createGuards({
   getSessionUserId: async () => (await auth())?.user?.id ?? null,
   db: getDb,
-  now: () => new Date(),
+  today: () => businessToday(),
 });
 
 export type { Actor } from "./actor";

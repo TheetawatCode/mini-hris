@@ -10,7 +10,8 @@ export type GuardDeps = {
   getSessionUserId: () => Promise<string | null>;
   /** Lazy, so importing the guards never needs a database (e.g. during build). */
   db: () => Db;
-  now: () => Date;
+  /** Business today (src/server/clock.ts). */
+  today: () => Date;
 };
 
 /**
@@ -22,7 +23,7 @@ export function createGuards(deps: GuardDeps) {
   async function requireUser(): Promise<Actor> {
     const userId = await deps.getSessionUserId();
     if (!userId) throw new UnauthenticatedError();
-    const actor = await loadActor(deps.db(), userId, deps.now());
+    const actor = await loadActor(deps.db(), userId, deps.today());
     if (!actor) throw new UnauthenticatedError();
     return actor;
   }

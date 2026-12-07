@@ -150,10 +150,27 @@ type Props = {
   name: string;
   role: Role;
   logout: () => Promise<void>;
+  /** The simulated business day, already in Buddhist Era (SPEC A7). Null outside demo mode. */
+  demoDate: string | null;
   children: React.ReactNode;
 };
 
-export function AppShell({ name, role, logout, children }: Props) {
+/** Small, always visible: the app's "today" is not the real date. Icon + words, not colour alone. */
+function DemoDateBadge({ date }: { date: string }) {
+  return (
+    <p
+      data-testid="demo-date"
+      title={`ระบบสาธิต · วันที่จำลอง ${date}`}
+      className="inline-flex shrink-0 items-center gap-(--space-1) whitespace-nowrap rounded-pill bg-warning-tint px-(--space-2) text-caption text-warning"
+    >
+      <Icon name="calendar" className="size-3.5" />
+      <span className="max-sm:sr-only">ระบบสาธิต · วันที่จำลอง </span>
+      {date}
+    </p>
+  );
+}
+
+export function AppShell({ name, role, logout, demoDate, children }: Props) {
   const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
   const closeDrawer = () => drawer.current?.close();
@@ -218,6 +235,7 @@ export function AppShell({ name, role, logout, children }: Props) {
             <Icon name="menu" />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-title">{pageTitle(pathname)}</h1>
+          {demoDate && <DemoDateBadge date={demoDate} />}
           <UserMenu key={pathname} name={name} role={role} logout={logout} />
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-(--content-max) p-(--space-4) md:p-(--space-6)">

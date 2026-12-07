@@ -6,7 +6,7 @@ import { db, setupTestDb } from "./db";
 
 setupTestDb();
 
-const NOW = new Date("2026-12-07T05:00:00.000Z");
+const NOW = new Date("2026-12-07T00:00:00.000Z"); // business today
 const PASSWORD = "seed-test-password";
 
 describe("seed (docs/TEST_PLAN.md section 7)", () => {

@@ -26,7 +26,7 @@ export const demoCredentials = z.object({
 });
 
 /** Email + password sign-in. Returns null on any failure; never says which part was wrong. */
-export async function authorizePassword(db: Db, input: unknown, now: Date): Promise<Actor | null> {
+export async function authorizePassword(db: Db, input: unknown, today: Date): Promise<Actor | null> {
   const parsed = passwordCredentials.safeParse(input);
   if (!parsed.success) return null;
 
@@ -36,14 +36,14 @@ export async function authorizePassword(db: Db, input: unknown, now: Date): Prom
   });
   const ok = await compare(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
   if (!user?.passwordHash || !ok) return null;
-  return loadActor(db, user.id, now);
+  return loadActor(db, user.id, today);
 }
 
 /** One-click demo sign-in as a seed account. Refuses unless DEMO_MODE=true. */
 export async function authorizeDemo(
   db: Db,
   input: unknown,
-  now: Date,
+  today: Date,
   env: Record<string, string | undefined> = process.env,
 ): Promise<Actor | null> {
   if (!isDemoMode(env)) return null;
@@ -55,5 +55,5 @@ export async function authorizeDemo(
     select: { id: true },
   });
   if (!user) return null;
-  return loadActor(db, user.id, now);
+  return loadActor(db, user.id, today);
 }
