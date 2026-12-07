@@ -51,6 +51,7 @@ test("field errors keep what was typed; edit, add salary, end employment", async
   await form.getByLabel("รหัสพนักงาน").fill("EMP900");
   await form.getByRole("button", { name: "บันทึก" }).click();
   await expect(page.getByText("เพิ่มพนักงานแล้ว")).toBeVisible();
+  await expect(page.getByText("ยังไม่เปิดใช้บัญชี")).toBeVisible();
   await expect(page.getByRole("cell", { name: "฿ 20,000.00" })).toBeVisible();
   await checkA11y(page);
 
@@ -74,6 +75,21 @@ test("field errors keep what was typed; edit, add salary, end employment", async
   await dialog.getByRole("button", { name: "ยืนยัน" }).click();
   await expect(page.getByText("พ้นสภาพแล้ว", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "บันทึกการพ้นสภาพ" })).toHaveCount(0);
+});
+
+test("demo accounts show why email, role and employment are locked", async ({ page }) => {
+  await page.goto("/hr/employees?q=pimchanok");
+  await page.getByRole("link", { name: /พิมพ์ชนก/ }).click();
+  const form = page.getByRole("form", { name: "ข้อมูลพนักงาน" });
+  await expect(page.getByText(/^บัญชีสาธิต: ขณะเปิดโหมดสาธิต/)).toBeVisible();
+  await expect(form.getByLabel("อีเมล")).not.toBeEditable();
+  await expect(form.getByLabel("บทบาทในระบบ")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "บันทึกการพ้นสภาพ" })).toHaveCount(0);
+  await checkA11y(page);
+
+  // Other fields still save, with the locked values sent unchanged.
+  await form.getByRole("button", { name: "บันทึก" }).click();
+  await expect(page.getByText("บันทึกข้อมูลแล้ว")).toBeVisible();
 });
 
 test("error state offers a retry", async ({ page }) => {

@@ -16,3 +16,6 @@ export function e2eDatabaseUrl(): string {
   if (!name.includes("e2e")) throw new Error(`Refusing to wipe "${name}": the e2e database name must contain "e2e"`);
   return url;
 }
+
+/** The password of the seeded accounts in the e2e database. Call after e2eDatabaseUrl() loaded .env. */
+export const e2eSeedPassword = () => process.env.SEED_USER_PASSWORD || "e2e-only-password";
