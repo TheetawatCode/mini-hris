@@ -65,9 +65,9 @@ test("E8 HR signs in and adds an employee without a mouse", async ({ page }) => 
   await type("ตำแหน่ง", "พนักงานขาย");
 
   await tabTo(page, form.getByLabel("วันเริ่มงาน"));
-  // Segment order is day, month, year with the th-TH locale.
-  await page.keyboard.type("05012026");
-  await expect(form.getByLabel("วันเริ่มงาน")).toHaveValue("2026-01-05");
+  // Day/month order differs between operating systems, so use a date that reads the same both ways.
+  await page.keyboard.type("05052026");
+  await expect(form.getByLabel("วันเริ่มงาน")).toHaveValue("2026-05-05");
 
   await type(/^เงินเดือนฐาน/, "25000");
   await tabTo(page, form.getByRole("checkbox"));
