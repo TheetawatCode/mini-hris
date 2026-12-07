@@ -16,8 +16,28 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          # CI-only throwaway database.
+          POSTGRES_USER: hris
+          POSTGRES_PASSWORD: hris
+          POSTGRES_DB: mini_hris
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hris -d mini_hris"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://hris:hris@localhost:5432/mini_hris?schema=public
+      TEST_DATABASE_URL: postgresql://hris:hris@localhost:5432/mini_hris_test?schema=public
+      AUTH_SECRET: ci-only-not-a-secret
+      DEMO_MODE: "true"
+      SEED_USER_PASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -29,5 +49,8 @@ jobs:
       - run: pnpm db:validate
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm test:unit
+      - name: Migrate and seed (smoke)
+        run: pnpm db:deploy && pnpm db:seed
+      - run: pnpm test:integration
       - run: pnpm build

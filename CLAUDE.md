@@ -1,7 +1,7 @@
 # CLAUDE.md — Mini HRIS + Payroll
 
 Portfolio project: a Thai HRIS (leave → approval → monthly payroll → payslip). All data is fictional.
-Read before working: `docs/SPEC.md` (scope and rules), `docs/TEST_PLAN.md` (what must be tested).
+Read before working: `docs/SPEC.md` (scope and rules), `docs/TEST_PLAN.md` (what must be tested), `docs/BACKLOG.md` (work deferred into each milestone).
 If the spec and this file disagree, stop and ask.
 
 ## Stack
