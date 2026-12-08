@@ -16,3 +16,31 @@ export async function deleteLeaveOf(email: string, leaveTypeCode?: string) {
     await db.$disconnect();
   }
 }
+
+const withDb = async <T>(task: (db: PrismaClient) => Promise<T>) => {
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: e2eDatabaseUrl() }) });
+  try {
+    return await task(db);
+  } finally {
+    await db.$disconnect();
+  }
+};
+
+/** Leave rows written directly, with fixed ids, for the calendar visibility spec. */
+export function putLeave(rows: { id: string; code: string; type: string; date: string; status: "APPROVED" | "PENDING" }[]) {
+  return withDb(async (db) => {
+    await db.leaveRequest.deleteMany({ where: { id: { in: rows.map((row) => row.id) } } });
+    for (const row of rows) {
+      const employee = await db.employee.findUniqueOrThrow({ where: { code: row.code } });
+      const type = await db.leaveType.findUniqueOrThrow({ where: { code: row.type } });
+      const date = new Date(`${row.date}T00:00:00.000Z`);
+      await db.leaveRequest.create({
+        data: { id: row.id, employeeId: employee.id, leaveTypeId: type.id, startDate: date, endDate: date, workingDays: "1", reason: "ทดสอบปฏิทิน", status: row.status },
+      });
+    }
+  });
+}
+
+export function removeLeave(ids: string[]) {
+  return withDb((db) => db.leaveRequest.deleteMany({ where: { id: { in: ids } } }));
+}
