@@ -6,8 +6,8 @@ import { ForbiddenError, requireRole } from "@/server/auth";
 import { getDb } from "@/server/db/client";
 import { addSalaryChange, createEmployee, endEmployment, updateEmployee } from "@/server/services/employees";
 import { NotFoundError, ValidationError } from "@/server/services/errors";
-import { bangkokToday } from "@/server/time";
-import type { FormState } from "./form-state";
+import { businessToday } from "@/server/clock";
+import type { FormState } from "@/components/form-state";
 
 const values = (form: FormData) =>
   Object.fromEntries([...form].filter((entry): entry is [string, string] => typeof entry[1] === "string"));
@@ -35,7 +35,7 @@ export async function createEmployeeAction(_prev: FormState, form: FormData): Pr
   const input = values(form);
   let id: string;
   try {
-    ({ id } = await createEmployee(getDb(), actor, input, bangkokToday(new Date())));
+    ({ id } = await createEmployee(getDb(), actor, input, businessToday()));
   } catch (error) {
     return failed(error, input);
   }
@@ -47,7 +47,7 @@ export async function updateEmployeeAction(id: string, _prev: FormState, form: F
   const actor = await requireRole("HR");
   const input = values(form);
   try {
-    await updateEmployee(getDb(), actor, id, input, bangkokToday(new Date()));
+    await updateEmployee(getDb(), actor, id, input, businessToday());
   } catch (error) {
     return failed(error, input);
   }

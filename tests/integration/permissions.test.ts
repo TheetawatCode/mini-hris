@@ -18,7 +18,7 @@ import { makeDepartment, makeEmployee, makeLeave, makePayrollRun } from "./facto
 
 setupTestDb();
 
-const NOW = new Date("2026-12-07T05:00:00.000Z");
+const NOW = new Date("2026-12-07T00:00:00.000Z"); // business today
 
 type Column = "EMPLOYEE" | "MANAGER_OWN_TEAM" | "MANAGER_OTHER_TEAM" | "HR";
 

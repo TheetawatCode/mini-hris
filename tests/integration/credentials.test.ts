@@ -6,7 +6,7 @@ import { makeEmployee } from "./factories";
 
 setupTestDb();
 
-const NOW = new Date("2026-12-07T05:00:00.000Z");
+const NOW = new Date("2026-12-07T00:00:00.000Z"); // business today
 const PASSWORD = "correct horse battery staple";
 let passwordHash: string;
 

@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { ActionForm, DateField, Field, FormMessage } from "@/components/form";
 import { buttonPrimary, buttonSecondary, card } from "@/components/ui";
 import { createEmployeeAction, updateEmployeeAction } from "./actions";
-import { initialFormState } from "./form-state";
+import { initialFormState } from "@/components/form-state";
 
 type Options = {
   departments: { id: string; name: string }[];

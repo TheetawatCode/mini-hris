@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import { businessToday } from "@/server/clock";
 import { getDb } from "@/server/db/client";
 import type { Actor } from "./actor";
 import { authorizeDemo, authorizePassword } from "./credentials";
@@ -20,12 +21,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       id: "password",
       credentials: { email: {}, password: {} },
-      authorize: async (input) => toAuthUser(await authorizePassword(getDb(), input, new Date())),
+      authorize: async (input) => toAuthUser(await authorizePassword(getDb(), input, businessToday())),
     }),
     Credentials({
       id: "demo",
       credentials: { role: {} },
-      authorize: async (input) => toAuthUser(await authorizeDemo(getDb(), input, new Date())),
+      authorize: async (input) => toAuthUser(await authorizeDemo(getDb(), input, businessToday())),
     }),
   ],
   callbacks: {

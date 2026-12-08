@@ -17,8 +17,8 @@ const SECTIONS: { title: string; roles?: Role[]; items: NavItem[] }[] = [
     title: "เมนูพนักงาน",
     items: [
       { href: "/", label: "หน้าแรก", icon: "home", ready: true },
-      { href: "/leave", label: "ใบลาของฉัน", icon: "leave" },
-      { href: "/leave/approvals", label: "อนุมัติใบลา", icon: "approve", roles: ["MANAGER", "HR"] },
+      { href: "/leave", label: "ใบลาของฉัน", icon: "leave", ready: true },
+      { href: "/leave/approvals", label: "อนุมัติใบลา", icon: "approve", roles: ["MANAGER", "HR"], ready: true },
       { href: "/calendar", label: "ปฏิทินทีม", icon: "calendar" },
       { href: "/payslips", label: "สลิปเงินเดือน", icon: "payslip" },
     ],
@@ -45,8 +45,19 @@ export function navigationFor(role: Role) {
 
 export function pageTitle(pathname: string): string {
   if (pathname === "/") return "หน้าแรก";
+  if (pathname === "/leave") return "ใบลาของฉัน";
+  if (pathname === "/leave/new") return "ยื่นใบลา";
+  if (pathname === "/leave/approvals") return "อนุมัติใบลา";
   if (pathname === "/hr/employees") return "พนักงาน";
   if (pathname === "/hr/employees/new") return "เพิ่มพนักงาน";
   if (pathname.startsWith("/hr/employees/")) return "ข้อมูลพนักงาน";
   return "Mini HRIS";
+}
+
+/** The menu item for `pathname`: the longest href that matches, so /leave/approvals is not also /leave. */
+export function currentHref(items: NavItem[], pathname: string): string | null {
+  const matches = items.filter((item) =>
+    item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`),
+  );
+  return matches.sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
 }

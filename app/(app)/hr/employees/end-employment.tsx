@@ -4,7 +4,7 @@ import { useActionState, useRef } from "react";
 import { ActionForm, DateField, FormMessage } from "@/components/form";
 import { buttonDanger, buttonSecondary } from "@/components/ui";
 import { endEmploymentAction } from "./actions";
-import { initialFormState } from "./form-state";
+import { initialFormState } from "@/components/form-state";
 
 type Props = { employeeId: string; name: string; today: string; reports: number };
 

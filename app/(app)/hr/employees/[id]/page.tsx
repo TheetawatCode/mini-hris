@@ -10,7 +10,7 @@ import { requirePageRole } from "@/server/auth/page";
 import { getDb } from "@/server/db/client";
 import { DEMO_ACCOUNT_PROTECTED, getEmployee, getEmployeeFormOptions } from "@/server/services/employees";
 import { NotFoundError } from "@/server/services/errors";
-import { bangkokToday } from "@/server/time";
+import { businessToday } from "@/server/clock";
 import { EmployeeForm } from "../employee-form";
 import { EndEmployment } from "../end-employment";
 import { toFormOptions } from "../options";
@@ -29,7 +29,7 @@ export default async function EmployeePage({
 }) {
   const actor = await requirePageRole("HR");
   const [{ id }, { created }] = await Promise.all([params, searchParams]);
-  const today = bangkokToday(new Date());
+  const today = businessToday();
 
   const employee = await getEmployee(getDb(), actor, id, today).catch((error: unknown) => {
     if (error instanceof NotFoundError) notFound();

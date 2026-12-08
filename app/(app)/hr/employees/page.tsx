@@ -8,7 +8,7 @@ import { buttonPrimary, buttonSecondary, card, control, link } from "@/component
 import { requirePageRole } from "@/server/auth/page";
 import { getDb } from "@/server/db/client";
 import { type EmployeeFilters, getEmployeeFormOptions, listEmployees } from "@/server/services/employees";
-import { bangkokToday } from "@/server/time";
+import { businessToday } from "@/server/clock";
 
 export const metadata: Metadata = { title: "พนักงาน · Mini HRIS" };
 
@@ -27,7 +27,7 @@ function readFilters(search: Search): EmployeeFilters {
 export default async function EmployeesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const actor = await requirePageRole("HR");
   const filters = readFilters(await searchParams);
-  const today = bangkokToday(new Date());
+  const today = businessToday();
   const [employees, { departments }] = await Promise.all([
     listEmployees(getDb(), actor, filters, today),
     getEmployeeFormOptions(getDb(), actor, today),

@@ -6,10 +6,10 @@ import { makeEmployee } from "./factories";
 
 setupTestDb();
 
-const NOW = new Date("2026-12-07T05:00:00.000Z"); // 12:00 in Bangkok
+const TODAY = new Date("2026-12-07T00:00:00.000Z"); // business today (src/server/clock.ts)
 
-function guardsFor(userId: string | null, now = NOW) {
-  return createGuards({ getSessionUserId: async () => userId, db: () => db, now: () => now });
+function guardsFor(userId: string | null, today = TODAY) {
+  return createGuards({ getSessionUserId: async () => userId, db: () => db, today: () => today });
 }
 
 describe("requireUser", () => {
@@ -27,17 +27,16 @@ describe("requireUser", () => {
     expect(actor).toMatchObject({ userId: user.id, role: "MANAGER", employeeId: employee.id });
   });
 
-  it("keeps access on the last working day, in Bangkok time", async () => {
+  // The Bangkok 23:30 / 00:30 boundary is tested on the clock (tests/clock.test.ts).
+  it("keeps access on the last working day", async () => {
     const { user } = await makeEmployee({ endDate: "2026-12-07" });
-    // 23:30 on 7 Dec in Bangkok is still 16:30 UTC the same day.
-    await expect(guardsFor(user.id, new Date("2026-12-07T16:30:00.000Z")).requireUser()).resolves.toBeTruthy();
+    await expect(guardsFor(user.id, new Date("2026-12-07T00:00:00.000Z")).requireUser()).resolves.toBeTruthy();
   });
 
-  it("drops access once the end date has passed in Bangkok, even with a live session", async () => {
+  it("drops access once the end date has passed, even with a live session", async () => {
     const { user } = await makeEmployee({ endDate: "2026-12-07" });
-    // 00:30 on 8 Dec in Bangkok is still 7 Dec in UTC.
-    const afterMidnight = new Date("2026-12-07T17:30:00.000Z");
-    await expect(guardsFor(user.id, afterMidnight).requireUser()).rejects.toBeInstanceOf(UnauthenticatedError);
+    const nextDay = new Date("2026-12-08T00:00:00.000Z");
+    await expect(guardsFor(user.id, nextDay).requireUser()).rejects.toBeInstanceOf(UnauthenticatedError);
   });
 });
 

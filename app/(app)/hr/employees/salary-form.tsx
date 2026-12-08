@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { ActionForm, DateField, Field, FormMessage } from "@/components/form";
 import { buttonSecondary } from "@/components/ui";
 import { addSalaryChangeAction } from "./actions";
-import { type FormState, initialFormState } from "./form-state";
+import { type FormState, initialFormState } from "@/components/form-state";
 
 function Fields({ state, pending }: { state: FormState; pending: boolean }) {
   return (

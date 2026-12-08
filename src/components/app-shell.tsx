@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Role } from "@/server/db/generated/enums";
 import { Icon } from "./icons";
-import { navigationFor, pageTitle } from "./navigation";
+import { currentHref, navigationFor, pageTitle } from "./navigation";
 
 const ROLE_LABEL: Record<Role, string> = { EMPLOYEE: "พนักงาน", MANAGER: "หัวหน้า", HR: "HR" };
 
@@ -23,9 +23,15 @@ function Nav({ role, pathname, collapsible, onNavigate }: NavProps) {
     collapsible ? "md:max-lg:justify-center md:max-lg:px-0" : ""
   }`;
 
+  const sections = navigationFor(role);
+  const active = currentHref(
+    sections.flatMap((section) => section.items),
+    pathname,
+  );
+
   return (
     <nav aria-label="เมนูหลัก" className="space-y-(--space-6) px-(--space-3) py-(--space-4)">
-      {navigationFor(role).map((section) => (
+      {sections.map((section) => (
         <div key={section.title}>
           <p
             className={`px-(--space-3) text-caption text-on-navy-muted ${
@@ -37,7 +43,7 @@ function Nav({ role, pathname, collapsible, onNavigate }: NavProps) {
           </p>
           <ul className="mt-(--space-1) space-y-(--space-1)">
             {section.items.map((item) => {
-              const current = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const current = item.href === active;
               return (
                 <li key={item.href}>
                   {item.ready ? (
@@ -150,10 +156,27 @@ type Props = {
   name: string;
   role: Role;
   logout: () => Promise<void>;
+  /** The simulated business day, already in Buddhist Era (SPEC A7). Null outside demo mode. */
+  demoDate: string | null;
   children: React.ReactNode;
 };
 
-export function AppShell({ name, role, logout, children }: Props) {
+/** Small, always visible: the app's "today" is not the real date. Icon + words, not colour alone. */
+function DemoDateBadge({ date }: { date: string }) {
+  return (
+    <p
+      data-testid="demo-date"
+      title={`ระบบสาธิต · วันที่จำลอง ${date}`}
+      className="inline-flex shrink-0 items-center gap-(--space-1) whitespace-nowrap rounded-pill bg-warning-tint px-(--space-2) text-caption text-warning"
+    >
+      <Icon name="calendar" className="size-3.5" />
+      <span className="max-sm:sr-only">ระบบสาธิต · วันที่จำลอง </span>
+      {date}
+    </p>
+  );
+}
+
+export function AppShell({ name, role, logout, demoDate, children }: Props) {
   const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
   const closeDrawer = () => drawer.current?.close();
@@ -218,6 +241,7 @@ export function AppShell({ name, role, logout, children }: Props) {
             <Icon name="menu" />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-title">{pageTitle(pathname)}</h1>
+          {demoDate && <DemoDateBadge date={demoDate} />}
           <UserMenu key={pathname} name={name} role={role} logout={logout} />
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-(--content-max) p-(--space-4) md:p-(--space-6)">

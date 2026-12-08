@@ -109,6 +109,8 @@ model LeaveType {
   paid                        Boolean
   /// Attachment required when a request is at least this many working days.
   requiresAttachmentAfterDays Int?
+  /// Months of service before this leave may be taken (vacation: 12). Every day of the leave must fall on or after it.
+  minServiceMonths            Int            @default(0)
   leaveRequests               LeaveRequest[]
 }
 
@@ -129,11 +131,26 @@ model LeaveRequest {
   approver     User?       @relation("LeaveApprover", fields: [approverId], references: [id])
   decidedAt    DateTime?
   decisionNote String?
+  attachment   LeaveAttachment?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
   @@index([employeeId, startDate])
   @@index([status])
+}
+
+/// One file per leave request (e.g. a medical certificate). Type is checked from the bytes, not the name.
+model LeaveAttachment {
+  id             String       @id @default(cuid())
+  leaveRequestId String       @unique
+  leaveRequest   LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  /// The user's file name, for display and download only. Never used to decide the type.
+  fileName       String
+  /// Sniffed from the magic bytes: application/pdf, image/png or image/jpeg.
+  mimeType       String
+  sizeBytes      Int
+  data           Bytes
+  createdAt      DateTime     @default(now())
 }
 
 model Holiday {

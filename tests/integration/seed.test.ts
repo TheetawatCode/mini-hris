@@ -6,7 +6,7 @@ import { db, setupTestDb } from "./db";
 
 setupTestDb();
 
-const NOW = new Date("2026-12-07T05:00:00.000Z");
+const NOW = new Date("2026-12-07T00:00:00.000Z"); // business today
 const PASSWORD = "seed-test-password";
 
 describe("seed (docs/TEST_PLAN.md section 7)", () => {
@@ -26,6 +26,13 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
 
     const raise = await db.salaryChange.findFirstOrThrow({ where: { baseSalarySatang: 4_000_000 } });
     expect(raise.effectiveDate.toISOString().slice(0, 10)).toBe("2026-07-01");
+  });
+
+  it("has vacation after 12 months and someone not yet eligible on the demo day (15 Dec 2569)", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    expect(await db.leaveType.findUniqueOrThrow({ where: { code: "VACATION" } })).toMatchObject({ minServiceMonths: 12 });
+    const newcomers = await db.employee.findMany({ where: { startDate: { gt: new Date("2025-12-15T00:00:00.000Z") } } });
+    expect(newcomers.map((e) => e.startDate.toISOString().slice(0, 10))).toEqual(["2025-12-22"]);
   });
 
   it("has 2 approved unpaid days in March 2569 for a 30,000 employee", async () => {

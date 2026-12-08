@@ -38,6 +38,7 @@ jobs:
       E2E_DATABASE_URL: postgresql://hris:hris@localhost:5432/mini_hris_e2e?schema=public
       AUTH_SECRET: ci-only-not-a-secret
       DEMO_MODE: "true"
+      DEMO_TODAY: "2026-12-15"
       SEED_USER_PASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v5
@@ -50,7 +51,7 @@ jobs:
       - run: pnpm db:validate
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test:unit
+      - run: pnpm test:coverage
       - name: Migrate and seed (smoke)
         run: pnpm db:deploy && pnpm db:seed
       - run: pnpm test:integration
