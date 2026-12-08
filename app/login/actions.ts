@@ -3,17 +3,13 @@
 // Public by design: these actions create the session, so there is no user to guard yet.
 // Allow-listed in tests/server-actions-guarded.test.ts.
 
-import { AuthError } from "next-auth";
 import { unstable_rethrow } from "next/navigation";
 import { signIn, signOut } from "@/server/auth/auth";
 import { isDemoMode } from "@/server/auth/demo";
 import { demoLoginErrorMessage } from "@/server/auth/demo-errors";
+import { passwordLoginErrorMessage } from "@/server/auth/login-errors";
 
 export type LoginState = { error: string | null };
-
-function isCredentialsFailure(error: unknown): boolean {
-  return error instanceof AuthError;
-}
 
 export async function loginWithPassword(_prev: LoginState, form: FormData): Promise<LoginState> {
   try {
@@ -23,8 +19,8 @@ export async function loginWithPassword(_prev: LoginState, form: FormData): Prom
       redirectTo: "/",
     });
   } catch (error) {
-    if (isCredentialsFailure(error)) return { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
-    throw error; // the redirect after a successful sign-in
+    unstable_rethrow(error); // the redirect after a successful sign-in
+    return { error: passwordLoginErrorMessage(error) };
   }
   return { error: null };
 }
