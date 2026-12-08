@@ -1,6 +1,7 @@
 /**
  * Fictional demo company (docs/TEST_PLAN.md section 7). Every name, email and figure is made up:
- * no real people, ID numbers or bank accounts. Safe to run repeatedly (upserts on natural keys).
+ * no real people, ID numbers or bank accounts. Safe to run repeatedly (upserts on natural keys), but it keeps rows added since the last seed.
+ * For a clean slate use pnpm db:reset-demo (prisma/reset-demo.ts).
  *
  * Salaries cover the payroll golden cases: 15,000 / 30,000 / 50,000 / 120,000,
  * a 30,000 → 40,000 raise effective 1 Jul 2569, and 2 unpaid days in Mar 2569.
@@ -193,7 +194,8 @@ export async function seedDatabase(db: PrismaClient, options: { password: string
   }
 }
 
-async function main() {
+/** Shared by `pnpm db:seed` and `pnpm db:reset-demo`: reads .env, connects, runs `task`. */
+export async function runSeedCli(task: typeof seedDatabase, done: string) {
   try {
     process.loadEnvFile();
   } catch {
@@ -210,13 +212,13 @@ async function main() {
 
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   try {
-    await seedDatabase(db, { password });
-    console.log(`Seeded ${PEOPLE.length} fictional employees.`);
+    await task(db, { password });
+    console.log(`${done} ${PEOPLE.length} fictional employees.`);
   } finally {
     await db.$disconnect();
   }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  await main();
+  await runSeedCli(seedDatabase, "Seeded");
 }
