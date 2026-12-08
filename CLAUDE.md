@@ -5,7 +5,9 @@ Read before working: `docs/SPEC.md` (scope and rules), `docs/TEST_PLAN.md` (what
 If the spec and this file disagree, stop and ask.
 
 ## Stack
-Next.js (App Router) · TypeScript strict · Tailwind v4 · Prisma + PostgreSQL · Auth.js (Credentials, JWT) · Zod · decimal.js · @react-pdf/renderer · Vitest · Playwright + @axe-core/playwright · GitHub Actions · pnpm
+Next.js (App Router) · TypeScript strict · Tailwind v4 · Prisma + PostgreSQL · Auth.js (Credentials, JWT) · Zod · decimal.js · Vitest · Playwright + @axe-core/playwright · GitHub Actions · pnpm
+
+Payslip PDF: browser print (@media print), see docs/DECISIONS.md
 
 For Next.js 16 APIs, follow AGENTS.md and the version-matched docs it points to, not memory.
 

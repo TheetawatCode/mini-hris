@@ -16,4 +16,4 @@
 | M7 | Date picker ที่แสดงปี พ.ศ. ในช่องกรอก (ตอนนี้ช่องของเบราว์เซอร์แสดง ค.ศ. และมีข้อความ พ.ศ. ใต้ช่อง) | ตัดสินใจหลัง M2 |
 | M7 | เมื่อ `DEMO_MODE=true` หน้า `/login` แสดงแค่ปุ่ม demo 3 ปุ่ม ซ่อนฟอร์มอีเมล/รหัสผ่าน | deploy staging |
 | M5 | สลิปใช้หน้าเว็บ + CSS `@media print` (A4, ซ่อน sidebar/topbar) และปุ่ม "พิมพ์ / บันทึกเป็น PDF" ที่เรียก `window.print()` (E6) | `docs/DECISIONS.md` |
-| M5 | **ทำตอนเริ่ม M5:** ลบ `app/api/dev/pdf-spike/`, `e2e/pdf-spike.spec.ts`, `assets/fonts/`, `outputFileTracingIncludes` ใน `next.config.ts` และ dependency `@react-pdf/renderer`; เอา `@react-pdf/renderer` ออกจากหัวข้อ Stack ใน `CLAUDE.md` | `docs/DECISIONS.md` |
+| M5 | **ทำตอนเริ่ม M5:** ลบ `app/api/dev/pdf-spike/`, `e2e/pdf-spike.spec.ts`, `assets/fonts/`, `outputFileTracingIncludes` ใน `next.config.ts` และ dependency `@react-pdf/renderer` | `docs/DECISIONS.md` |
