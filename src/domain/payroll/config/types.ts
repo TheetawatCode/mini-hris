@@ -10,6 +10,8 @@ export type TaxBracket = {
 
 export type PayrollConfig = {
   readonly taxYear: number;
+  /** When salary is paid. Informational (dashboard); no figure depends on it. */
+  readonly payday: "LAST_WORKING_DAY";
   /** Divisor for the daily rate used by the unpaid-leave deduction (A3). */
   readonly unpaidLeaveDivisor: number;
   /** Social security, section 33 (A1, A2). Wages are clamped to [minWage, maxWage]. */
