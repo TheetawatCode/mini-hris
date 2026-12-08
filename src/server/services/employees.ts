@@ -382,6 +382,8 @@ export async function endEmployment(
     if (endDate < existing.startDate) {
       throw new ValidationError({ endDate: "วันสุดท้ายของการทำงานต้องไม่ก่อนวันเริ่มงาน" });
     }
+    // Same rule as salary changes and start dates: a closed month's payroll must not change after the fact.
+    await assertPayrollOpen(tx, endDate, "endDate");
     // Conditional update: of two concurrent requests, only one succeeds.
     const { count } = await tx.employee.updateMany({ where: { id, endDate: null }, data: { endDate } });
     if (count === 0) throw new ValidationError({ form: "พนักงานคนนี้ถูกบันทึกการพ้นสภาพแล้ว" });

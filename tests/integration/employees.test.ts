@@ -216,6 +216,44 @@ describe("endEmployment (soft delete)", () => {
     expect(errors).toHaveProperty("endDate");
   });
 
+  describe("payroll closed (same rule as salary changes and start dates, SPEC §3.1)", () => {
+    const close = async (month: number, status: "APPROVED" | "LOCKED") => {
+      const run = await makePayrollRun({ year: 2026, month });
+      const calculator = await makeEmployee({ role: "HR", departmentId });
+      return db.payrollRun.update({
+        where: { id: run.id },
+        data: { status, calculatedById: calculator.user.id, approvedById: hr.userId },
+      });
+    };
+
+    it.each([
+      ["the last day of the latest LOCKED month", "2026-10-31"],
+      ["an earlier month that never had a run", "2025-01-31"],
+    ])("refuses %s, writes nothing", async (_, endDate) => {
+      await close(10, "LOCKED");
+      const { employee } = await makeEmployee();
+      expect(await fieldErrors(endEmployment(db, hr, employee.id, { endDate }))).toEqual({ endDate: SALARY_MONTH_LOCKED });
+      expect(await db.employee.findUniqueOrThrow({ where: { id: employee.id } })).toMatchObject({ endDate: null });
+      expect(await db.auditLog.count({ where: { action: "employee.end" } })).toBe(0);
+    });
+
+    it("refuses a date in a month whose run is APPROVED", async () => {
+      await close(11, "APPROVED");
+      const { employee } = await makeEmployee();
+      expect(await fieldErrors(endEmployment(db, hr, employee.id, { endDate: "2026-11-15" }))).toEqual({
+        endDate: SALARY_MONTH_LOCKED,
+      });
+    });
+
+    it("accepts the day after the latest LOCKED month, and a month whose run is only CALCULATED", async () => {
+      await close(10, "LOCKED");
+      const calculated = await makePayrollRun({ year: 2026, month: 11 });
+      await db.payrollRun.update({ where: { id: calculated.id }, data: { status: "CALCULATED" } });
+      const first = await makeEmployee();
+      await expect(endEmployment(db, hr, first.employee.id, { endDate: "2026-11-01" })).resolves.toBeUndefined();
+    });
+  });
+
   it("does not let HR end their own employment", async () => {
     await expect(endEmployment(db, hr, hr.employeeId!, { endDate: "2026-12-31" })).rejects.toBeInstanceOf(
       ForbiddenError,

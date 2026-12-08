@@ -20,7 +20,7 @@ test("a former employee with a live session lands on /login, without a redirect 
   await hr.getByRole("link", { name: /จันทร์เพ็ญ/ }).click();
   await hr.getByRole("button", { name: "บันทึกการพ้นสภาพ" }).click();
   const dialog = hr.getByRole("dialog");
-  await dialog.getByLabel("วันสุดท้ายของการทำงาน").fill("2025-01-31");
+  await dialog.getByLabel("วันสุดท้ายของการทำงาน").fill("2026-12-14");
   await dialog.getByRole("button", { name: "ยืนยัน" }).click();
   await expect(hr.getByText("พ้นสภาพแล้ว", { exact: true })).toBeVisible();
   await hrContext.close();
