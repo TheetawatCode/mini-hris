@@ -534,9 +534,280 @@
           "net": "28970.42"
         }
       ]
+    },
+    "unpaid-full-january-30000": {
+      "annualTax": "518.75",
+      "months": [
+        {
+          "month": 1,
+          "grossAfterUnpaid": "0.00",
+          "sso": "0.00",
+          "wht": "0.00",
+          "net": "0.00"
+        },
+        {
+          "month": 2,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 3,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 4,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 5,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 6,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 7,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 8,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 9,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 10,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 11,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.16",
+          "net": "29077.84"
+        },
+        {
+          "month": 12,
+          "grossAfterUnpaid": "30000.00",
+          "sso": "875.00",
+          "wht": "47.15",
+          "net": "29077.85"
+        }
+      ]
+    },
+    "unpaid-29-days-january-120000": {
+      "annualTax": "153543.75",
+      "months": [
+        {
+          "month": 1,
+          "grossAfterUnpaid": "4000.00",
+          "sso": "200.00",
+          "wht": "3800.00",
+          "net": "0.00"
+        },
+        {
+          "month": 2,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 3,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 4,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 5,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 6,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 7,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 8,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 9,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 10,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.06",
+          "net": "105511.94"
+        },
+        {
+          "month": 11,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.07",
+          "net": "105511.93"
+        },
+        {
+          "month": 12,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "13613.06",
+          "net": "105511.94"
+        }
+      ]
+    },
+    "unpaid-29-days-december-120000": {
+      "annualTax": "153543.75",
+      "months": [
+        {
+          "month": 1,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.92",
+          "net": "103927.08"
+        },
+        {
+          "month": 2,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.92",
+          "net": "103927.08"
+        },
+        {
+          "month": 3,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.92",
+          "net": "103927.08"
+        },
+        {
+          "month": 4,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.92",
+          "net": "103927.08"
+        },
+        {
+          "month": 5,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.92",
+          "net": "103927.08"
+        },
+        {
+          "month": 6,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.91",
+          "net": "103927.09"
+        },
+        {
+          "month": 7,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.92",
+          "net": "103927.08"
+        },
+        {
+          "month": 8,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.91",
+          "net": "103927.09"
+        },
+        {
+          "month": 9,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.92",
+          "net": "103927.08"
+        },
+        {
+          "month": 10,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.91",
+          "net": "103927.09"
+        },
+        {
+          "month": 11,
+          "grossAfterUnpaid": "120000.00",
+          "sso": "875.00",
+          "wht": "15197.92",
+          "net": "103927.08"
+        },
+        {
+          "month": 12,
+          "grossAfterUnpaid": "4000.00",
+          "sso": "200.00",
+          "wht": "0.00",
+          "net": "3800.00"
+        }
+      ]
     }
   },
   "sso": [
+    {
+      "wage": "0",
+      "sso": "0.00"
+    },
     {
       "wage": "1000",
       "sso": "83.00"
