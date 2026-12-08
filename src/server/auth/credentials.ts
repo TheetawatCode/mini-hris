@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { PrismaClient } from "@/server/db/generated/client";
 import { type Actor, loadActor } from "./actor";
 import { DEMO_ACCOUNTS, isDemoMode } from "./demo";
+import { DemoAccountInactiveError, DemoAccountNotFoundError } from "./demo-errors";
 
 type Db = Pick<PrismaClient, "user">;
 
@@ -39,7 +40,7 @@ export async function authorizePassword(db: Db, input: unknown, today: Date): Pr
   return loadActor(db, user.id, today);
 }
 
-/** One-click demo sign-in as a seed account. Refuses unless DEMO_MODE=true. */
+/** One-click demo sign-in as a seed account. Refuses (null) unless DEMO_MODE=true; throws when the account is missing or inactive. */
 export async function authorizeDemo(
   db: Db,
   input: unknown,
@@ -50,10 +51,10 @@ export async function authorizeDemo(
   const parsed = demoCredentials.safeParse(input);
   if (!parsed.success) return null;
 
-  const user = await db.user.findUnique({
-    where: { email: DEMO_ACCOUNTS[parsed.data.role] },
-    select: { id: true },
-  });
-  if (!user) return null;
-  return loadActor(db, user.id, today);
+  const email = DEMO_ACCOUNTS[parsed.data.role];
+  const user = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (!user) throw new DemoAccountNotFoundError(email);
+  const actor = await loadActor(db, user.id, today);
+  if (!actor) throw new DemoAccountInactiveError(email);
+  return actor;
 }

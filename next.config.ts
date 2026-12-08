@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import { checkEnv } from "./src/server/env";
+
+// Next has loaded .env by now. Throwing here stops dev, build and start.
+checkEnv();
 
 const nextConfig: NextConfig = {
   // Enables forbidden(), so pages a role may not open answer with a real 403.

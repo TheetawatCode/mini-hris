@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { authorizeDemo, authorizePassword, hashPassword } from "@/server/auth/credentials";
 import { DEMO_ACCOUNTS } from "@/server/auth/demo";
+import { DemoAccountInactiveError, DemoAccountNotFoundError } from "@/server/auth/demo-errors";
 import { db, setupTestDb } from "./db";
 import { makeEmployee } from "./factories";
 
@@ -69,7 +70,13 @@ describe("demo sign-in", () => {
     await expect(authorizeDemo(db, { role: "ADMIN" }, NOW, { DEMO_MODE: "true" })).resolves.toBeNull();
   });
 
-  it("returns null when the demo account is missing (database not seeded)", async () => {
-    await expect(authorizeDemo(db, { role: "HR" }, NOW, { DEMO_MODE: "true" })).resolves.toBeNull();
+  it("throws DemoAccountNotFoundError when the demo account is missing (database not seeded)", async () => {
+    await expect(authorizeDemo(db, { role: "HR" }, NOW, { DEMO_MODE: "true" })).rejects.toThrow(DemoAccountNotFoundError);
+  });
+
+  it("throws DemoAccountInactiveError when the account exists but employment has ended", async () => {
+    await makeDemoAccounts();
+    await db.employee.updateMany({ data: { endDate: new Date("2026-01-31T00:00:00.000Z"), startDate: new Date("2020-01-01T00:00:00.000Z") } });
+    await expect(authorizeDemo(db, { role: "HR" }, NOW, { DEMO_MODE: "true" })).rejects.toThrow(DemoAccountInactiveError);
   });
 });

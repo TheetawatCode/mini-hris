@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_ACCOUNTS } from "@/server/auth/demo";
 import { authorizeDemo, authorizePassword } from "@/server/auth/credentials";
+import { resetDemo } from "../../prisma/reset-demo";
 import { seedDatabase } from "../../prisma/seed";
 import { db, setupTestDb } from "./db";
+import { testDatabaseUrl } from "./test-database-url";
 
 setupTestDb();
 
@@ -79,6 +81,59 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     expect(
       await authorizePassword(db, { email: "ratchanee.i@example.com", password: PASSWORD }, NOW),
     ).toBeNull();
+  });
+
+  it("db:reset-demo removes everything added since the seed", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const employee = await db.employee.findUniqueOrThrow({ where: { code: "EMP007" } });
+    await db.salaryChange.create({
+      data: { employeeId: employee.id, effectiveDate: new Date("2026-11-01T00:00:00.000Z"), baseSalarySatang: 1 },
+    });
+    const leave = await db.leaveRequest.findFirstOrThrow();
+    await db.leaveRequest.create({ data: { ...leave, id: "added-in-demo", employeeId: employee.id } });
+    const hr = await db.user.findUniqueOrThrow({ where: { email: DEMO_ACCOUNTS.HR } });
+    await db.auditLog.create({ data: { actorId: hr.id, action: "TEST", entity: "Employee", entityId: employee.id } });
+    // A LOCKED run is protected by triggers; the demo reset must still clear it.
+    await db.payrollRun.create({ data: { year: 2026, month: 1, status: "LOCKED" } });
+
+    const messages: string[] = [];
+    const env = { DEMO_MODE: "true", DATABASE_URL: testDatabaseUrl() };
+    await resetDemo(db, { password: PASSWORD }, env, (message) => messages.push(message));
+
+    const target = new URL(testDatabaseUrl());
+    expect(messages).toEqual([
+      `db:reset-demo: deleting all data on host "${target.hostname}", database "${target.pathname.slice(1)}"`,
+    ]);
+
+    expect(await db.employee.count()).toBe(15);
+    expect(await db.salaryChange.count()).toBe(16);
+    expect(await db.leaveRequest.count()).toBe(2);
+    expect(await db.auditLog.count()).toBe(0);
+    expect(await db.payrollRun.count()).toBe(0);
+  });
+
+  it.each([undefined, "false"])("db:reset-demo refuses and keeps the data when DEMO_MODE=%s", async (mode) => {
+    await seedDatabase(db, { password: PASSWORD });
+    await expect(resetDemo(db, { password: PASSWORD }, { DEMO_MODE: mode })).rejects.toThrow(/DEMO_MODE/);
+    expect(await db.employee.count()).toBe(15);
+  });
+
+  it("db:reset-demo refuses a remote host and keeps the data", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const env = { DEMO_MODE: "true", DATABASE_URL: "postgresql://u:p@db.example.com/mini_hris" };
+    await expect(resetDemo(db, { password: PASSWORD }, env)).rejects.toThrow(/ALLOW_REMOTE_RESET/);
+    expect(await db.employee.count()).toBe(15);
+  });
+
+  it("db:reset-demo runs against a remote host with ALLOW_REMOTE_RESET=yes", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    await db.holiday.deleteMany();
+    // `db` stays the test database; only the URL being judged is remote.
+    const env = { DEMO_MODE: "true", DATABASE_URL: "postgresql://u:p@db.example.com/demo", ALLOW_REMOTE_RESET: "yes" };
+    const messages: string[] = [];
+    await resetDemo(db, { password: PASSWORD }, env, (message) => messages.push(message));
+    expect(messages.join()).toContain('host "db.example.com", database "demo"');
+    expect(await db.holiday.count()).toBe(21);
   });
 
   it("is idempotent", async () => {
