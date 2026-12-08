@@ -56,7 +56,7 @@ docs/                    SPEC, TEST_PLAN, payroll_reference.py, payroll-golden.j
 - One milestone per branch `feat/m<N>-<slug>`; open a PR into `main`; CI must be green before merge. Small commits with conventional messages (`feat:`, `fix:`, `test:`).
 - Write the domain tests first for anything in `src/domain` (from TEST_PLAN), then the code.
 - Add a Prisma migration for every schema change; never edit an applied migration.
-- If a requirement is ambiguous or a legal/tax rule seems wrong, ask instead of guessing. Assumptions A1–A7 in the spec are the only accepted ones.
+- If a requirement is ambiguous or a legal/tax rule seems wrong, ask instead of guessing. Assumptions A1–A8 in the spec are the only accepted ones.
 - Do not add dependencies outside the stack without saying why in the PR description.
 
 ## Model routing (for the human driving sessions)
