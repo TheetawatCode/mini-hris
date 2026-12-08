@@ -13,6 +13,7 @@ import { hashPassword } from "../src/server/auth/credentials";
 import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
 import { PrismaClient } from "../src/server/db/generated/client";
 import type { Role } from "../src/server/db/generated/enums";
+import { seedPassword } from "./reset-target";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const baht = (amount: number) => amount * 100;
@@ -204,11 +205,7 @@ export async function runSeedCli(task: typeof seedDatabase, done: string) {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
 
-  let password = process.env.SEED_USER_PASSWORD;
-  if (!password) {
-    password = randomBytes(12).toString("base64url");
-    console.log(`SEED_USER_PASSWORD not set. Generated password for all seed users: ${password}`);
-  }
+  const password = seedPassword(process.env, () => randomBytes(12).toString("base64url"), console.log);
 
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   try {
