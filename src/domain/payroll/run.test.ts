@@ -140,7 +140,7 @@ describe("calculatePayslips", () => {
   it("feeds each employee to the engine; half-days become days", () => {
     const [slip] = calculatePayslips(config2569, 3, [row({ unpaidHalves: 4, ytd: { gross: 6_000_000, sso: 175_000, wht: 32_916 } })]);
     // Golden "unpaid-2-days-march-30000", March.
-    expect(slip).toMatchObject({ employeeId: "e1", code: "EMP001", unpaidDeduction: 200_000, gross: 2_800_000, sso: 87_500, wht: 15_458 });
+    expect(slip).toMatchObject({ employeeId: "e1", code: "EMP001", unpaidHalves: 4, unpaidDeduction: 200_000, gross: 2_800_000, sso: 87_500, wht: 15_458 });
     expect(slip!.ytd).toEqual({ gross: 6_000_000, sso: 175_000, wht: 32_916 });
   });
 

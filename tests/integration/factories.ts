@@ -136,10 +136,23 @@ export async function makePayslip(runId: string, employeeId: string) {
       grossSatang: 3_000_000,
       ssoSatang: 87_500,
       whtSatang: 16_458,
+      whtShortfallSatang: 0,
       netSatang: 2_896_042,
       ytdGrossSatang: 0,
       ytdSsoSatang: 0,
       ytdWhtSatang: 0,
     },
   });
+}
+
+/** A salary history row (baht), written directly. */
+export async function makeSalary(employeeId: string, effectiveDate: string, baht: number) {
+  return db.salaryChange.create({ data: { employeeId, effectiveDate: day(effectiveDate), baseSalarySatang: Math.round(baht * 100) } });
+}
+
+/** An employee with a salary from their start date (every employee on payroll needs one). */
+export async function makePaidEmployee(baht: number, options: EmployeeOptions = {}) {
+  const made = await makeEmployee(options);
+  await makeSalary(made.employee.id, options.startDate ?? "2024-01-01", baht);
+  return made;
 }

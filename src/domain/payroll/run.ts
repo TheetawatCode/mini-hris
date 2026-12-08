@@ -115,7 +115,7 @@ export type EmployeeMonth = {
   readonly ytd: YearToDate;
 };
 
-export type PayslipResult = MonthResult & { readonly employeeId: string; readonly code: string; readonly ytd: YearToDate };
+export type PayslipResult = MonthResult & Omit<EmployeeMonth, "baseSalary" | "ssoEnrolled">;
 
 /**
  * Runs the engine for every employee of the month. Throws NEGATIVE_NET naming every employee whose net
@@ -132,6 +132,7 @@ export function calculatePayslips(config: PayrollConfig, month: number, employee
     }),
     employeeId: employee.employeeId,
     code: employee.code,
+    unpaidHalves: employee.unpaidHalves,
     ytd: employee.ytd,
   }));
   const negative = results.filter((result) => result.net < 0).map((result) => result.code);

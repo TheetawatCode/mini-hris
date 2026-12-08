@@ -4,6 +4,9 @@
  * Employees are never deleted, and SalaryChange rows are only ever added.
  * `env` is only read for DEMO_MODE, which protects the three demo accounts.
  */
+import { formatBaht } from "@/domain/money";
+import { minBaseSalary } from "@/domain/payroll/config";
+import { taxYearOf } from "@/domain/payroll/run";
 import type { Actor } from "@/server/auth/actor";
 import { isProtectedDemoAccount } from "@/server/auth/demo";
 import { assertAllowed, canManageEmployees } from "@/server/auth/policy";
@@ -186,8 +189,9 @@ async function checkReferences(tx: Tx, id: string | null, profile: Profile, toda
 }
 
 /**
- * Payroll is closed up to the end of the latest LOCKED month: no salary or start date may fall
- * on or before it, including earlier months that never had a run.
+ * Payroll is closed up to the end of the latest APPROVED or LOCKED month: no salary or start date may
+ * fall on or before it, including earlier months that never had a run. APPROVED counts so that the
+ * payslips locked later match what was approved (SPEC §3.3).
  */
 async function assertPayrollOpen(tx: Tx, date: Date, field: string) {
   const year = date.getUTCFullYear();
@@ -197,7 +201,13 @@ async function assertPayrollOpen(tx: Tx, date: Date, field: string) {
     SELECT "status"::text AS "status" FROM "PayrollRun"
     WHERE ("year", "month") >= (${year}::int, ${month}::int)
     FOR SHARE`;
-  if (runs.some((run) => run.status === "LOCKED")) throw new ValidationError({ [field]: SALARY_MONTH_LOCKED });
+  if (runs.some((run) => run.status === "APPROVED" || run.status === "LOCKED")) throw new ValidationError({ [field]: SALARY_MONTH_LOCKED });
+}
+
+/** The SSO minimum wage of the salary's tax year (SPEC §3.1): keeps every payslip's net ≥ 0. */
+function assertSalaryFloor(baseSalary: number, effectiveDate: Date) {
+  const floor = minBaseSalary(taxYearOf(effectiveDate.getUTCFullYear()));
+  if (baseSalary < floor) throw new ValidationError({ baseSalary: `เงินเดือนฐานต้องไม่ต่ำกว่า ${formatBaht(floor)}` });
 }
 
 /** True when `employeeId` is `bossId` or sits anywhere below them. */
@@ -237,6 +247,7 @@ const DUPLICATE_PROFILE = { form: "รหัสพนักงานหรือ
 export async function createEmployee(db: PrismaClient, actor: Actor, input: unknown, today: Date) {
   assertAllowed(canManageEmployees(actor));
   const { baseSalary, role, ...profile } = parseInput(newEmployeeSchema, input);
+  assertSalaryFloor(baseSalary, profile.startDate);
 
   return explainDuplicates(
     db.$transaction(async (tx) => {
@@ -384,6 +395,7 @@ const DUPLICATE_SALARY = { effectiveDate: "มีรายการเงิน�
 export async function addSalaryChange(db: PrismaClient, actor: Actor, employeeId: string, input: unknown) {
   assertAllowed(canManageEmployees(actor));
   const { effectiveDate, baseSalary } = parseInput(salaryChangeSchema, input);
+  assertSalaryFloor(baseSalary, effectiveDate);
 
   await explainDuplicates(
     db.$transaction(async (tx) => {

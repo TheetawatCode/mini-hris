@@ -110,7 +110,7 @@ export function checkEligibility(input: {
   }
 }
 
-/** The last day covered by the latest LOCKED payroll run, or null when nothing is locked. */
+/** The last day of the month of `latestLockedRun` (the latest APPROVED or LOCKED run), or null when there is none. */
 export function lockedThrough(latestLockedRun: { year: number; month: number } | null): Date | null {
   if (!latestLockedRun) return null;
   return new Date(Date.UTC(latestLockedRun.year, latestLockedRun.month, 0));
