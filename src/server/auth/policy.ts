@@ -41,6 +41,27 @@ export function canViewLeave(
   return actor.role === "MANAGER" && actor.employeeId !== null && request.requesterManagerId === actor.employeeId;
 }
 
+/**
+ * Whose leave the team calendar and the dashboard show (SPEC §3.2): HR everyone, a manager themself and
+ * their direct reports, an employee their own department.
+ */
+export type CalendarScope = { kind: "all" } | { kind: "team"; employeeId: string } | { kind: "department"; employeeId: string } | { kind: "none" };
+
+export function calendarScope(actor: Actor): CalendarScope {
+  if (actor.role === "HR") return { kind: "all" };
+  if (actor.employeeId === null) return { kind: "none" };
+  return { kind: actor.role === "MANAGER" ? "team" : "department", employeeId: actor.employeeId };
+}
+
+/** Leave types on the calendar are for HR and managers; employees only see "ลา". */
+export function canSeeLeaveTypeOnCalendar(actor: Actor): boolean {
+  return actor.role === "HR" || actor.role === "MANAGER";
+}
+
+export function canViewAuditLog(actor: Actor): boolean {
+  return actor.role === "HR";
+}
+
 /** A payslip: its owner, or HR. */
 export function canViewPayslip(actor: Actor, payslipEmployeeId: string): boolean {
   return actor.role === "HR" || (actor.employeeId !== null && actor.employeeId === payslipEmployeeId);
