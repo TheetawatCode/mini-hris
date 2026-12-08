@@ -4,6 +4,7 @@ import { authorizeDemo, authorizePassword } from "@/server/auth/credentials";
 import { resetDemo } from "../../prisma/reset-demo";
 import { seedDatabase } from "../../prisma/seed";
 import { db, setupTestDb } from "./db";
+import { testDatabaseUrl } from "./test-database-url";
 
 setupTestDb();
 
@@ -95,7 +96,14 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     // A LOCKED run is protected by triggers; the demo reset must still clear it.
     await db.payrollRun.create({ data: { year: 2026, month: 1, status: "LOCKED" } });
 
-    await resetDemo(db, { password: PASSWORD }, { DEMO_MODE: "true" });
+    const messages: string[] = [];
+    const env = { DEMO_MODE: "true", DATABASE_URL: testDatabaseUrl() };
+    await resetDemo(db, { password: PASSWORD }, env, (message) => messages.push(message));
+
+    const target = new URL(testDatabaseUrl());
+    expect(messages).toEqual([
+      `db:reset-demo: deleting all data on host "${target.hostname}", database "${target.pathname.slice(1)}"`,
+    ]);
 
     expect(await db.employee.count()).toBe(15);
     expect(await db.salaryChange.count()).toBe(16);
@@ -108,6 +116,24 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     await seedDatabase(db, { password: PASSWORD });
     await expect(resetDemo(db, { password: PASSWORD }, { DEMO_MODE: mode })).rejects.toThrow(/DEMO_MODE/);
     expect(await db.employee.count()).toBe(15);
+  });
+
+  it("db:reset-demo refuses a remote host and keeps the data", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const env = { DEMO_MODE: "true", DATABASE_URL: "postgresql://u:p@db.example.com/mini_hris" };
+    await expect(resetDemo(db, { password: PASSWORD }, env)).rejects.toThrow(/ALLOW_REMOTE_RESET/);
+    expect(await db.employee.count()).toBe(15);
+  });
+
+  it("db:reset-demo runs against a remote host with ALLOW_REMOTE_RESET=yes", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    await db.holiday.deleteMany();
+    // `db` stays the test database; only the URL being judged is remote.
+    const env = { DEMO_MODE: "true", DATABASE_URL: "postgresql://u:p@db.example.com/demo", ALLOW_REMOTE_RESET: "yes" };
+    const messages: string[] = [];
+    await resetDemo(db, { password: PASSWORD }, env, (message) => messages.push(message));
+    expect(messages.join()).toContain('host "db.example.com", database "demo"');
+    expect(await db.holiday.count()).toBe(21);
   });
 
   it("is idempotent", async () => {
