@@ -15,5 +15,5 @@
 | M7 | ตรวจวันหยุดราชการพิเศษปี 2569 ที่ ครม. อาจประกาศเพิ่ม แล้วเพิ่มใน seed ถ้ายืนยันได้ | seed M1 ใส่เฉพาะวันหยุดที่ยืนยันแล้ว เพราะข่าวเรื่องวันหยุดพิเศษยังขัดกัน; HR เพิ่มเองได้ใน `/hr/settings` |
 | M7 | Date picker ที่แสดงปี พ.ศ. ในช่องกรอก (ตอนนี้ช่องของเบราว์เซอร์แสดง ค.ศ. และมีข้อความ พ.ศ. ใต้ช่อง) | ตัดสินใจหลัง M2 |
 | M7 | เมื่อ `DEMO_MODE=true` หน้า `/login` แสดงแค่ปุ่ม demo 3 ปุ่ม ซ่อนฟอร์มอีเมล/รหัสผ่าน | deploy staging |
-| M5 | **แก้ก่อนทำสลิป:** `@react-pdf/render` 4.7.2 วางสระบน/ล่างและวรรณยุกต์ไทยเยื้องขวา (`ปี่` ทับหางตัว ป) เพราะ `renderGlyphs` ไม่คูณ `scale` ให้ `xOffset`/`yOffset` เหมือน `xAdvance`; ทดลองแก้สองบรรทัดนี้ใน `lib/index.js` แล้วตำแหน่งตรงกับเบราว์เซอร์ → ใช้ `pnpm patch` (หรืออัปเกรดถ้ามีรุ่นที่แก้แล้ว) และมีเทสต์กันถอยหลัง | ผลทดลอง PDF |
-| M5 | ลบ route ทดลอง `/api/dev/pdf-spike` (`app/api/dev/pdf-spike/`) และ `e2e/pdf-spike.spec.ts`; ย้าย `outputFileTracingIncludes` ใน `next.config.ts` ไปที่ route ของสลิปจริง; ฟอนต์ใน `assets/fonts/` เก็บไว้ใช้กับสลิปจริง | ทดลอง PDF ก่อน M5 |
+| M5 | สลิปใช้หน้าเว็บ + CSS `@media print` (A4, ซ่อน sidebar/topbar) และปุ่ม "พิมพ์ / บันทึกเป็น PDF" ที่เรียก `window.print()` (E6) | `docs/DECISIONS.md` |
+| M5 | **ทำตอนเริ่ม M5:** ลบ `app/api/dev/pdf-spike/`, `e2e/pdf-spike.spec.ts`, `assets/fonts/`, `outputFileTracingIncludes` ใน `next.config.ts` และ dependency `@react-pdf/renderer`; เอา `@react-pdf/renderer` ออกจากหัวข้อ Stack ใน `CLAUDE.md` | `docs/DECISIONS.md` |
