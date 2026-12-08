@@ -4,6 +4,7 @@ import {
   addMonthsClamped,
   countLeave,
   daysToHalves,
+  halvesInMonth,
   halvesToDays,
   isoDay,
   leaveSlots,
@@ -148,5 +149,22 @@ describe("addMonthsClamped", () => {
     ["2026-03-15", 0, "2026-03-15"],
   ])("%s + %i months → %s", (from, months, expected) => {
     expect(isoDay(addMonthsClamped(d(from), months))).toBe(expected);
+  });
+});
+
+// Unpaid leave is charged to the payroll month each half-day falls in (SPEC §3.3).
+describe("halvesInMonth", () => {
+  it("splits a leave over a month end: Thu 29 Oct – Tue 3 Nov 2569", () => {
+    const leave = span("2026-10-29", "2026-11-03", "AFTERNOON", "MORNING");
+    expect(halvesInMonth(leave, NO_HOLIDAYS, 2026, 10)).toBe(3); // Thu afternoon + Fri
+    expect(halvesInMonth(leave, NO_HOLIDAYS, 2026, 11)).toBe(3); // Mon + Tue morning
+    expect(halvesInMonth(leave, NO_HOLIDAYS, 2026, 12)).toBe(0);
+  });
+
+  it("splits over New Year by year as well as month", () => {
+    const leave = span("2026-12-31", "2027-01-04");
+    expect(halvesInMonth(leave, new Set(["2026-12-31"]), 2026, 12)).toBe(0);
+    expect(halvesInMonth(leave, NO_HOLIDAYS, 2027, 1)).toBe(4); // Fri 1 + Mon 4
+    expect(halvesInMonth(leave, NO_HOLIDAYS, 2026, 1)).toBe(0);
   });
 });

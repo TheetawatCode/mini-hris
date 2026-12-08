@@ -64,6 +64,12 @@ export function countLeave(span: LeaveSpan, holidays: ReadonlySet<string>) {
   return { halves: slots.length, byYear };
 }
 
+/** Working half-days of `span` that fall in `month` (1–12) of `year`. A leave over a month end is split. */
+export function halvesInMonth(span: LeaveSpan, holidays: ReadonlySet<string>, year: number, month: number): number {
+  const prefix = `${year}-${String(month).padStart(2, "0")}-`;
+  return leaveSlots(span, holidays).filter(({ day }) => day.startsWith(prefix)).length;
+}
+
 /** Checks the shape of a request and that it covers at least one working half-day. */
 export function validateSpan(span: LeaveSpan, holidays: ReadonlySet<string>) {
   if (span.end < span.start) {

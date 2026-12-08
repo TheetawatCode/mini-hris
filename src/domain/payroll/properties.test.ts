@@ -44,6 +44,24 @@ describe("payroll properties (TEST_PLAN §2.4)", () => {
     );
   });
 
+  // SPEC §3.3: the payroll service refuses a negative net, so this must hold for every payslip it writes.
+  // A month has at most 23 working days (31 days, 8 of them weekend), the most unpaid leave a payslip can count.
+  it("net ≥ 0 when baseSalary ≥ 1,650 and unpaid leave ≤ the working days of a month (23)", () => {
+    const floorMonth = fc.record<YearMonthInput>({
+      baseSalary: fc.integer({ min: config2569.sso.minWage, max: 100_000_000 }),
+      unpaidDays: fc.integer({ min: 0, max: 46 }).map((halves) => halves / 2),
+      ssoEnrolled: fc.boolean(),
+    });
+    fc.assert(
+      fc.property(fc.array(floorMonth, { minLength: 12, maxLength: 12 }), (months) => {
+        for (const r of calculateYear(config2569, months)) expect(r.net).toBeGreaterThanOrEqual(0);
+      }),
+    );
+    // The tightest case by hand: the floor salary with 23 unpaid days leaves 385.00 gross, 83.00 SSO.
+    const [tightest] = calculateYear(config2569, [{ baseSalary: config2569.sso.minWage, unpaidDays: 23, ssoEnrolled: true }]);
+    expect(tightest).toMatchObject({ gross: 38_500, sso: 8_300, net: 30_200 });
+  });
+
   it("Σwht = annualTax with no unpaid leave, a base salary that never decreases and no capped month", () => {
     fc.assert(
       fc.property(fullPayYear, (months) => {
