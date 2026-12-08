@@ -94,7 +94,7 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     const hr = await db.user.findUniqueOrThrow({ where: { email: DEMO_ACCOUNTS.HR } });
     await db.auditLog.create({ data: { actorId: hr.id, action: "TEST", entity: "Employee", entityId: employee.id } });
     // A LOCKED run is protected by triggers; the demo reset must still clear it.
-    await db.payrollRun.create({ data: { year: 2026, month: 1, status: "LOCKED" } });
+    await db.payrollRun.create({ data: { year: 2026, month: 12, status: "LOCKED" } });
 
     const messages: string[] = [];
     const env = { DEMO_MODE: "true", DATABASE_URL: testDatabaseUrl() };
@@ -108,8 +108,11 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     expect(await db.employee.count()).toBe(15);
     expect(await db.salaryChange.count()).toBe(16);
     expect(await db.leaveRequest.count()).toBe(2);
-    expect(await db.auditLog.count()).toBe(0);
-    expect(await db.payrollRun.count()).toBe(0);
+    expect(await db.auditLog.count({ where: { action: "TEST" } })).toBe(0);
+    // Only the seeded Jan–Nov runs, each with its four audit rows (create, calculate, approve, lock).
+    expect(await db.payrollRun.count()).toBe(11);
+    expect(await db.payrollRun.count({ where: { month: 12 } })).toBe(0);
+    expect(await db.auditLog.count()).toBe(44);
   });
 
   it.each([undefined, "false"])("db:reset-demo refuses and keeps the data when DEMO_MODE=%s", async (mode) => {
@@ -138,8 +141,11 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
 
   it("is idempotent", async () => {
     await seedDatabase(db, { password: PASSWORD });
+    const payslips = await db.payslip.count();
     await seedDatabase(db, { password: PASSWORD });
     expect(await db.employee.count()).toBe(15);
+    expect(await db.payrollRun.count({ where: { status: "LOCKED" } })).toBe(11);
+    expect(await db.payslip.count()).toBe(payslips);
     expect(await db.salaryChange.count()).toBe(16);
     expect(await db.leaveRequest.count()).toBe(2);
     expect(await db.holiday.count()).toBe(21);
