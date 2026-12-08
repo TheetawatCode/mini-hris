@@ -190,6 +190,8 @@ model Payslip {
   grossSatang           Int
   ssoSatang             Int
   whtSatang             Int
+  /// Withholding A8 could not deduct this month (carried into later months). Shown as a warning before approval.
+  whtShortfallSatang    Int
   netSatang             Int
   ytdGrossSatang        Int
   ytdSsoSatang          Int

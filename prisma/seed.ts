@@ -5,13 +5,19 @@
  *
  * Salaries cover the payroll golden cases: 15,000 / 30,000 / 50,000 / 120,000,
  * a 30,000 → 40,000 raise effective 1 Jul 2569, and 2 unpaid days in Mar 2569.
+ *
+ * Payroll Jan–Nov 2569 is closed through the real payroll service (SPEC A7): HR EMP004 calculates,
+ * HR EMP005 approves (four-eyes), then it is locked. No figure is typed in here. December has no run yet.
  */
 import { randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { firstDayOf } from "../src/domain/payroll/run";
+import { loadActor } from "../src/server/auth/actor";
 import { hashPassword } from "../src/server/auth/credentials";
 import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
 import { PrismaClient } from "../src/server/db/generated/client";
+import { approveRun, calculateRun, createNextRun, lockPayrollRun } from "../src/server/services/payroll";
 import type { Role } from "../src/server/db/generated/enums";
 import { seedPassword } from "./reset-target";
 
@@ -39,6 +45,9 @@ type SeedPerson = {
   /** [effectiveDate, monthly salary in baht] */
   salaries: [string, number][];
 };
+
+/** The two HR people of the four-eyes demo: one calculates every seeded run, the other approves it. */
+export const SEED_HR = { calculator: "EMP004", approver: "EMP005" } as const;
 
 export const PEOPLE: SeedPerson[] = [
   // Managers, one per department
@@ -192,6 +201,36 @@ export async function seedDatabase(db: PrismaClient, options: { password: string
   ];
   for (const { id, ...leave } of leaves) {
     await db.leaveRequest.upsert({ where: { id }, update: leave, create: { id, ...leave } });
+  }
+
+  await closePayroll(db);
+}
+
+/** Last payroll month the seed closes (Nov 2569); December is left for the demo (E5). */
+export const SEED_PAYROLL = { year: 2026, lastLockedMonth: 11 } as const;
+
+/**
+ * Closes each month up to SEED_PAYROLL.lastLockedMonth with the payroll service, so every payslip comes
+ * from the engine. Months already LOCKED are left alone (the DB refuses to change them anyway); a run
+ * left half-way is carried on from its status.
+ */
+async function closePayroll(db: PrismaClient) {
+  const actorFor = async (code: string) => {
+    const user = await db.user.findFirstOrThrow({ where: { employee: { code } }, select: { id: true } });
+    // Business "today" for loading the actor only; both HR people are employed all of 2569.
+    return (await loadActor(db, user.id, firstDayOf({ year: SEED_PAYROLL.year, month: 12 })))!;
+  };
+  const calculator = await actorFor(SEED_HR.calculator);
+  const approver = await actorFor(SEED_HR.approver);
+
+  for (let month = 1; month <= SEED_PAYROLL.lastLockedMonth; month++) {
+    const ym = { year: SEED_PAYROLL.year, month };
+    let run = await db.payrollRun.findUnique({ where: { year_month: ym } });
+    if (run?.status === "LOCKED") continue;
+    run ??= await createNextRun(db, calculator, firstDayOf(ym));
+    if (run.status === "DRAFT" || run.status === "CALCULATED") run = await calculateRun(db, calculator, run.id);
+    if (run.status === "CALCULATED") run = await approveRun(db, approver, run.id);
+    await lockPayrollRun(db, approver, run.id);
   }
 }
 

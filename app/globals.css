@@ -98,7 +98,21 @@
   --shadow-overlay: 0 12px 32px rgba(10, 31, 68, 0.14);
 }
 
+/* Payslips print on A4 (SPEC §6). The shell hides itself with print: classes (app-shell.tsx). */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
 @layer base {
+  @media print {
+    body {
+      background: var(--canvas);
+      /* Keep the navy header band and tints when saving as PDF. */
+      print-color-adjust: exact;
+    }
+  }
+
   body {
     background: var(--canvas);
     color: var(--ink);

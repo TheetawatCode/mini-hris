@@ -190,17 +190,17 @@ export function AppShell({ name, role, logout, demoDate, children }: Props) {
   }, []);
 
   return (
-    <div className="min-h-dvh bg-surface">
+    <div className="min-h-dvh bg-surface print:min-h-0 print:bg-canvas">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-(--space-2) focus:top-(--space-2) focus:z-30 focus:rounded-sm focus:bg-canvas focus:px-(--space-4) focus:py-(--space-2)"
+        className="print:hidden sr-only focus:not-sr-only focus:fixed focus:left-(--space-2) focus:top-(--space-2) focus:z-30 focus:rounded-sm focus:bg-canvas focus:px-(--space-4) focus:py-(--space-2)"
       >
         ข้ามไปยังเนื้อหา
       </a>
 
       <aside
         data-ground="navy"
-        className="fixed inset-y-0 left-0 z-10 flex w-(--sidebar-collapsed) flex-col overflow-y-auto bg-navy max-md:hidden lg:w-(--sidebar-width)"
+        className="fixed inset-y-0 left-0 z-10 flex w-(--sidebar-collapsed) flex-col overflow-y-auto bg-navy max-md:hidden lg:w-(--sidebar-width) print:hidden"
       >
         <Brand collapsible />
         <Nav role={role} pathname={pathname} collapsible />
@@ -230,8 +230,9 @@ export function AppShell({ name, role, logout, demoDate, children }: Props) {
         </div>
       </dialog>
 
-      <div className="md:pl-(--sidebar-collapsed) lg:pl-(--sidebar-width)">
-        <header className="sticky top-0 z-[5] flex h-(--topbar-height) items-center gap-(--space-2) border-b border-hairline bg-canvas px-(--space-4) md:px-(--space-6)">
+      {/* Printing (a payslip, A4): no sidebar, top bar or page padding; the page prints only its content. */}
+      <div className="md:pl-(--sidebar-collapsed) lg:pl-(--sidebar-width) print:pl-0">
+        <header className="print:hidden sticky top-0 z-[5] flex h-(--topbar-height) items-center gap-(--space-2) border-b border-hairline bg-canvas px-(--space-4) md:px-(--space-6)">
           <button
             type="button"
             onClick={() => drawer.current?.showModal()}
@@ -244,9 +245,9 @@ export function AppShell({ name, role, logout, demoDate, children }: Props) {
           {demoDate && <DemoDateBadge date={demoDate} />}
           <UserMenu key={pathname} name={name} role={role} logout={logout} />
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto max-w-(--content-max) p-(--space-4) md:p-(--space-6)">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-(--content-max) p-(--space-4) md:p-(--space-6) print:max-w-none print:p-0">
           {children}
-          <p className="mt-(--space-8) text-body-sm text-ink-muted">
+          <p className="mt-(--space-8) text-body-sm text-ink-muted print:hidden">
             ระบบสาธิต ใช้ข้อมูลสมมติ ไม่ใช่คำแนะนำทางภาษีหรือกฎหมาย
           </p>
         </main>

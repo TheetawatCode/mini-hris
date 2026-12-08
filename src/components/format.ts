@@ -35,3 +35,10 @@ export function formatLeaveRange(start: Date, end: Date, startHalf: Half, endHal
   if (start.getTime() === end.getTime()) return withHalf(start, startHalf);
   return `${withHalf(start, startHalf)} – ${withHalf(end, endHalf)}`;
 }
+
+const monthYear = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", { timeZone: "UTC", month: "long", year: "numeric" });
+
+/** A payroll month: (2026, 11) → "พฤศจิกายน 2569". */
+export function formatPeriod(year: number, month: number): string {
+  return monthYear.format(new Date(Date.UTC(year, month - 1, 1)));
+}

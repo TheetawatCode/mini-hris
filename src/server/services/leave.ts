@@ -5,7 +5,7 @@
  *   transaction.
  * - `today` is business today from src/server/clock.ts, passed in by the caller. Real timestamps
  *   (decidedAt, updatedAt) come from the database clock, `now()`.
- * - Leave with any day in a LOCKED payroll period cannot be created, edited, cancelled or decided.
+ * - Leave with any day in an APPROVED or LOCKED payroll period cannot be created, edited, cancelled or decided.
  * - Writes for one employee are serialised by locking their Employee row; decisions lock the request row,
  *   so of two concurrent approvals exactly one succeeds.
  */
@@ -75,10 +75,10 @@ async function loadHolidays(db: Db): Promise<Set<string>> {
   return new Set(rows.map((row) => iso(row.date)));
 }
 
-/** The last day of the latest LOCKED payroll month, or null. */
+/** The last day of the latest APPROVED or LOCKED payroll month, or null. */
 async function loadLockedThrough(db: Db): Promise<Date | null> {
   const run = await db.payrollRun.findFirst({
-    where: { status: "LOCKED" },
+    where: { status: { in: ["APPROVED", "LOCKED"] } },
     orderBy: [{ year: "desc" }, { month: "desc" }],
     select: { year: true, month: true },
   });
@@ -86,18 +86,20 @@ async function loadLockedThrough(db: Db): Promise<Date | null> {
 }
 
 /**
- * Refuses when any day of `span` is in a locked payroll period. FOR SHARE on the runs from the leave's
- * first month on: a lock being committed right now is waited for, not missed (same as salary changes).
+ * Refuses when any day of `span` is in an APPROVED or LOCKED payroll period (SPEC §3.2, §3.3).
+ * FOR SHARE on every run from the leave's first month on, whatever its status: a run being approved or
+ * locked right now waits for this transaction, or this one waits for it (same as salary changes).
  */
 async function assertPayrollOpen(tx: Tx, span: LeaveSpan, field: string) {
   const year = span.start.getUTCFullYear();
   const month = span.start.getUTCMonth() + 1;
-  const runs = await tx.$queryRaw<{ year: number; month: number }[]>`
-    SELECT "year", "month" FROM "PayrollRun"
-    WHERE ("year", "month") >= (${year}::int, ${month}::int) AND "status" = 'LOCKED'
+  const runs = await tx.$queryRaw<{ year: number; month: number; status: string }[]>`
+    SELECT "year", "month", "status"::text AS "status" FROM "PayrollRun"
+    WHERE ("year", "month") >= (${year}::int, ${month}::int)
     ORDER BY "year" DESC, "month" DESC
     FOR SHARE`;
-  if (isInLockedPeriod(span, lockedThrough(runs[0] ?? null))) throw new ValidationError({ [field]: LEAVE_LOCKED });
+  const closed = runs.find((run) => run.status === "APPROVED" || run.status === "LOCKED") ?? null;
+  if (isInLockedPeriod(span, lockedThrough(closed))) throw new ValidationError({ [field]: LEAVE_LOCKED });
 }
 
 /** Locks the request row so concurrent decisions and cancellations queue up behind each other. */

@@ -28,7 +28,7 @@ for (const { role, approvals, hr } of ROLES) {
         await expect(page.getByRole("heading", { name: /403/ })).toBeVisible();
         await checkA11y(page);
       } else {
-        expect(response?.status(), path).toBe(path === "/hr/payroll" ? 404 : 200);
+        expect(response?.status(), path).toBe(200);
       }
     }
 
