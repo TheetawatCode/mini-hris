@@ -9,7 +9,12 @@ import { parseIsoDay } from "./clock";
 const EXAMPLE = 'DEMO_TODAY="2026-12-15"';
 
 const envSchema = z
-  .object({ DEMO_MODE: z.string().optional(), DEMO_TODAY: z.string().optional() })
+  .object({
+    DEMO_MODE: z.string().optional(),
+    DEMO_TODAY: z.string().optional(),
+    // Direct connection for migrations only (prisma/migration-url.ts). Absent locally and in CI.
+    DATABASE_URL_UNPOOLED: z.string().optional(),
+  })
   .superRefine((env, ctx) => {
     if (env.DEMO_MODE !== "true") return;
     const today = env.DEMO_TODAY?.trim() ?? "";

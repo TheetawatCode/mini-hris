@@ -13,6 +13,10 @@ describe("checkEnv", () => {
     expect(() => checkEnv({ DEMO_MODE: "true", DEMO_TODAY: "2026-12-15" })).not.toThrow();
   });
 
+  it.each([undefined, "", "postgresql://u:p@db.example.com/demo"])("treats DATABASE_URL_UNPOOLED=%s as optional", (url) => {
+    expect(() => checkEnv({ DATABASE_URL_UNPOOLED: url })).not.toThrow();
+  });
+
   it.each([undefined, "false"])("does not need DEMO_TODAY when DEMO_MODE=%s", (mode) => {
     expect(() => checkEnv({ DEMO_MODE: mode })).not.toThrow();
   });

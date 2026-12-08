@@ -1,0 +1,48 @@
+name: reset-demo
+
+# Manual only. Migrates the demo database, then DELETES every row and seeds it again.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reset-demo
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    # The schema and seed of main are what is deployed.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Stop before touching the database. Names only: never print the values.
+      - name: Check secrets
+        env:
+          HAS_DATABASE_URL: ${{ secrets.DATABASE_URL != '' }}
+          HAS_SEED_USER_PASSWORD: ${{ secrets.SEED_USER_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_DATABASE_URL" != "true" ] || [ "$HAS_SEED_USER_PASSWORD" != "true" ]; then
+            echo "::error::Set the repository secrets DATABASE_URL and SEED_USER_PASSWORD."
+            exit 1
+          fi
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm db:deploy
+      - name: Reset demo data
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEED_USER_PASSWORD: ${{ secrets.SEED_USER_PASSWORD }}
+          DEMO_MODE: "true"
+          ALLOW_REMOTE_RESET: "yes"
+        run: pnpm db:reset-demo

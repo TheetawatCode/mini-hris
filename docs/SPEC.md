@@ -22,7 +22,7 @@
 
 | Role | ทำอะไรได้ |
 |---|---|
-| `EMPLOYEE` | ดูแดชบอร์ดตัวเอง, ยื่น/ยกเลิกใบลาของตัวเอง, ดูปฏิทินทีม, ดู/ดาวน์โหลดสลิปของตัวเอง |
+| `EMPLOYEE` | ดูแดชบอร์ดตัวเอง, ยื่น/ยกเลิกใบลาของตัวเอง, ดูปฏิทินทีม, ดู/พิมพ์สลิปของตัวเอง |
 | `MANAGER` | ทุกอย่างของ EMPLOYEE + อนุมัติ/ไม่อนุมัติใบลาของลูกทีมโดยตรง |
 | `HR` | ทุกอย่าง + จัดการพนักงาน, ประเภทลา, วันหยุด, รอบเงินเดือน, ดูสลิปทุกคน, audit log |
 
@@ -66,7 +66,7 @@ DRAFT ──calculate──▶ CALCULATED ──approve──▶ APPROVED ──
 - `calculate` สร้าง `Payslip` ให้พนักงานที่ active ในเดือนนั้นทุกคน จาก snapshot ของเงินเดือนฐาน, ใบลาไม่รับค่าจ้างที่ APPROVED, และยอดสะสมของปี
 - `LOCKED` แล้วข้อมูลรอบนั้นและสลิปห้ามเปลี่ยน (บังคับทั้งใน service และ DB constraint/trigger)
 - ผู้ approve ต้องเป็นคนละคนกับผู้ calculate (four-eyes) — ใน demo มีบัญชี HR สองคน
-- สลิป: หน้าเว็บ + ดาวน์โหลด PDF; แสดงวันที่ พ.ศ., จำนวนเงิน `฿ 32,450.00`, แถบหัวสีกรมท่าตาม Design System
+- สลิป: หน้าเว็บที่พิมพ์ได้ (ปุ่ม "พิมพ์ / บันทึกเป็น PDF"); แสดงวันที่ พ.ศ., จำนวนเงิน `฿ 32,450.00`, แถบหัวสีกรมท่าตาม Design System
 
 ### 3.4 แดชบอร์ด
 - แถบสรุปกระจก (SummaryStrip): คำขอรออนุมัติ, ลาวันนี้, วันจ่ายเงินเดือนรอบถัดไป, (พนักงาน) วันลาพักร้อนคงเหลือ
@@ -156,7 +156,7 @@ AuditLog(id, actorId, action, entity, entityId, before Json?, after Json?, at)
 - ชั้นโค้ด: `app/` (UI) → `src/server/services/` (use cases, ตรวจสิทธิ์, transaction, audit) → `src/domain/` (pure logic: leave days, payroll) → `src/server/db/` (Prisma)
 - Validation: Zod ที่ขอบเขต (form + action input)
 - Auth: Auth.js (Credentials + JWT session) ; รหัสผ่านแฮชด้วย bcrypt; demo login ผ่าน action ที่ตรวจ `DEMO_MODE`
-- PDF สลิป: render ฝั่ง server (`@react-pdf/renderer`) พร้อมฝังฟอนต์ IBM Plex Sans Thai
+- สลิป PDF: ไม่สร้างไฟล์ฝั่ง server; หน้าเว็บสลิปมี CSS `@media print` (A4, ซ่อน sidebar/topbar) และปุ่ม "พิมพ์ / บันทึกเป็น PDF" ที่เรียก `window.print()` (เหตุผลใน `docs/DECISIONS.md`)
 - Styling: Tailwind v4 อ่าน token จาก Design System "Mini HRIS" v2 เป็น CSS variables (`--color-navy` ฯลฯ) ห้ามใช้สี hex ตรงใน component
 - Deploy: Vercel + Postgres (Neon) ; seed + reset demo ด้วย cron
 
@@ -169,7 +169,7 @@ AuditLog(id, actorId, action, entity, entityId, before Json?, after Json?, at)
 | `/leave`, `/leave/new` | ทุกคน | รายการใบลาของฉัน, ฟอร์มยื่น (แสดงยอดคงเหลือและจำนวนวันทำงานแบบสด) |
 | `/leave/approvals` | MANAGER, HR | คิวอนุมัติ |
 | `/calendar` | ทุกคน | ปฏิทินทีมรายเดือน |
-| `/payslips`, `/payslips/[id]` | ทุกคน (ของตัวเอง) / HR | สลิป + PDF |
+| `/payslips`, `/payslips/[id]` | ทุกคน (ของตัวเอง) / HR | สลิป + พิมพ์ / บันทึกเป็น PDF |
 | `/hr/employees` | HR | CRUD พนักงาน |
 | `/hr/payroll`, `/hr/payroll/[runId]` | HR | รอบเงินเดือนและตารางสรุป |
 | `/hr/settings` | HR | ประเภทลา, วันหยุด |
@@ -186,6 +186,6 @@ AuditLog(id, actorId, action, entity, entityId, before Json?, after Json?, at)
 | M2 | App shell (Sidebar, TopBar), จัดการพนักงาน | Sonnet |
 | M3 | Domain: นับวันทำงาน/ยอดคงเหลือ + ฟลว์ใบลาและอนุมัติ | **Opus** (domain) → Sonnet (UI) |
 | M4 | Domain: payroll engine + golden tests | **Opus** |
-| M5 | รอบเงินเดือน (state machine, lock, four-eyes), สลิป + PDF | **Opus** (service) → Sonnet (UI) |
+| M5 | รอบเงินเดือน (state machine, lock, four-eyes), สลิป + หน้าพิมพ์ | **Opus** (service) → Sonnet (UI) |
 | M6 | แดชบอร์ด, ปฏิทินทีม, audit log UI | Sonnet |
 | M7 | Polish: empty/loading/error, a11y, Lighthouse, demo reset, README + ภาพหน้าจอ | Sonnet |

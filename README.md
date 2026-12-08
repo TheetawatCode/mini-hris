@@ -40,11 +40,47 @@ pnpm db:reset-demo        # ลบข้อมูลทุกตารางใ�
 
 คำสั่งนี้ทำงานเมื่อ `DEMO_MODE="true"` เท่านั้น และพิมพ์ชื่อ host กับฐานข้อมูลก่อนลบ
 ถ้า host ไม่ใช่ `localhost` หรือ `127.0.0.1` จะปฏิเสธ เว้นแต่ส่ง `ALLOW_REMOTE_RESET=yes` มาด้วย
-สำหรับ cron ที่ reset เดโมบนเซิร์ฟเวอร์ (อย่าใส่ตัวแปรนี้ใน `.env` ของเครื่องพัฒนา):
+สำหรับ reset เดโมบนเซิร์ฟเวอร์ (อย่าใส่ตัวแปรนี้ใน `.env` ของเครื่องพัฒนา) ต้องมี `SEED_USER_PASSWORD` ด้วย:
 
 ```
 ALLOW_REMOTE_RESET=yes pnpm db:reset-demo
 ```
+
+## Deploy
+
+Staging: Vercel (functions ที่ `sin1`) + Neon Postgres (Singapore) ตั้งค่า build และ region อยู่ใน `vercel.json`
+
+- Production build รัน `next build` แล้วตามด้วย `prisma migrate deploy` (`scripts/vercel-build.ts`)
+- Preview build ไม่รัน migration เพราะใช้ฐานข้อมูลเดียวกับ production ข้อมูลที่แก้ใน preview จึงเห็นใน production ด้วย
+  และ PR ที่เปลี่ยน schema อาจใช้ใน preview ไม่ได้จนกว่าจะ merge
+
+### Environment variables บน Vercel (Production และ Preview)
+
+| ตัวแปร | ค่า |
+| --- | --- |
+| `DATABASE_URL` | connection string แบบ **pooled** ของ Neon แอปใช้ตัวนี้ |
+| `DATABASE_URL_UNPOOLED` | แบบ **direct** ใช้เฉพาะ migration ถ้าไม่ตั้งจะใช้ `DATABASE_URL` |
+| `AUTH_SECRET` | key เซ็น session: `openssl rand -base64 32` |
+| `DEMO_MODE` | `true` เปิดปุ่มเข้าใช้แบบสาธิต ใครก็เข้าเป็น HR ได้ ใช้กับข้อมูลสมมติเท่านั้น |
+| `DEMO_TODAY` | `2026-12-15` ต้องมีเมื่อ `DEMO_MODE=true` ไม่เช่นนั้น build จะไม่ผ่าน |
+| `SEED_USER_PASSWORD` | รหัสของผู้ใช้จาก seed (แอปไม่อ่านตอนรัน ค่าที่ใช้จริงคือค่าที่ส่งให้ reset-demo) |
+
+`VERCEL_ENV` Vercel ตั้งให้เอง
+
+### GitHub Actions secrets
+
+| Secret | ค่า |
+| --- | --- |
+| `DATABASE_URL` | connection string แบบ **direct** ของฐานข้อมูลเดียวกัน |
+| `SEED_USER_PASSWORD` | รหัสของผู้ใช้จาก seed บน staging |
+
+### reset-demo
+
+**ลบข้อมูลทุกตาราง** แล้ว seed ใหม่ รันเองเท่านั้น และรันได้จาก branch `main`:
+GitHub → Actions → **reset-demo** → **Run workflow** (หรือ `gh workflow run reset-demo.yml`)
+
+workflow รัน `pnpm db:deploy` แล้ว `pnpm db:reset-demo` (`DEMO_MODE=true`, `ALLOW_REMOTE_RESET=yes`)
+ถ้าไม่มี secret ครบจะหยุดก่อนแตะฐานข้อมูล
 
 ## Tests
 
