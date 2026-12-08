@@ -51,3 +51,26 @@ export function LeaveStatusBadge({ status }: { status: LeaveStatus }) {
     </span>
   );
 }
+
+export type PayrollStatus = "DRAFT" | "CALCULATED" | "APPROVED" | "LOCKED";
+
+/** Payroll run statuses (SPEC §3.3), in the Design System words where they exist. Icon + word. */
+const PAYROLL_STATUS = {
+  DRAFT: { label: "ฉบับร่าง", icon: "draft", tone: "bg-surface text-ink-muted" },
+  CALCULATED: { label: "รออนุมัติ", icon: "clock", tone: "bg-warning-tint text-warning" },
+  APPROVED: { label: "อนุมัติแล้ว", icon: "check", tone: "bg-success-tint text-success" },
+  LOCKED: { label: "ปิดรอบแล้ว", icon: "lock", tone: "bg-cobalt-tint text-cobalt" },
+} as const;
+
+export function PayrollStatusBadge({ status }: { status: PayrollStatus }) {
+  const { label, icon, tone } = PAYROLL_STATUS[status];
+  return (
+    <span
+      data-status={status}
+      className={`inline-flex items-center gap-(--space-1) whitespace-nowrap rounded-pill px-(--space-2) text-caption ${tone}`}
+    >
+      <Icon name={icon} className="size-3.5" />
+      {label}
+    </span>
+  );
+}

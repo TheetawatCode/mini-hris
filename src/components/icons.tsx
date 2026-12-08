@@ -20,6 +20,8 @@ const PATHS = {
   plus: "M12 5v14M5 12h14",
   ended: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12h8",
   alert: "M12 4 2 20h20zM12 10v4M12 17v.01",
+  lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
+  print: "M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z",
   search: "M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15 15l6 6",
 } as const;
 

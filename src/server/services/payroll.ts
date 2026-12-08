@@ -484,6 +484,7 @@ export async function getPayslip(db: PrismaClient, actor: Actor, id: string) {
     grossSatang: slip.grossSatang,
     ssoSatang: slip.ssoSatang,
     whtSatang: slip.whtSatang,
+    deductionsSatang: slip.ssoSatang + slip.whtSatang,
     netSatang: slip.netSatang,
     ytd: {
       grossSatang: slip.ytdGrossSatang + slip.grossSatang,
