@@ -13,6 +13,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # docs/payroll-golden.json may only change by re-running the reference model (CLAUDE.md rule 2).
+  golden-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Regenerate the payroll golden file and compare
+        run: |
+          out="$(mktemp -d)"
+          # The script writes payroll-golden.json into the current directory.
+          (cd "$out" && python3 -I "$GITHUB_WORKSPACE/docs/payroll_reference.py" > /dev/null)
+          diff -u docs/payroll-golden.json "$out/payroll-golden.json"
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
