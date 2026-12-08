@@ -4,8 +4,10 @@
 // Allow-listed in tests/server-actions-guarded.test.ts.
 
 import { AuthError } from "next-auth";
+import { unstable_rethrow } from "next/navigation";
 import { signIn, signOut } from "@/server/auth/auth";
 import { isDemoMode } from "@/server/auth/demo";
+import { demoLoginErrorMessage } from "@/server/auth/demo-errors";
 
 export type LoginState = { error: string | null };
 
@@ -32,8 +34,8 @@ export async function loginAsDemo(_prev: LoginState, form: FormData): Promise<Lo
   try {
     await signIn("demo", { role: form.get("role"), redirectTo: "/" });
   } catch (error) {
-    if (isCredentialsFailure(error)) return { error: "ไม่พบบัญชีสาธิต กรุณาลองใหม่ภายหลัง" };
-    throw error;
+    unstable_rethrow(error); // the redirect after a successful sign-in
+    return { error: demoLoginErrorMessage(error) };
   }
   return { error: null };
 }
