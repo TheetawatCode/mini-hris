@@ -1,5 +1,14 @@
 # Decisions
 
+## Lighthouse เป็นสคริปต์รันเอง ไม่ใช่ Lighthouse CI (M7c)
+
+TEST_PLAN §1 เขียนว่า "Lighthouse CI" ตัดสินใจใช้ `pnpm lighthouse` (แพ็กเกจ `lighthouse` เป็น devDependency) แทน:
+ต้องมี production build + ฐานข้อมูล + ล็อกอินก่อนวัด ซึ่งสคริปต์ทำเองได้ (`scripts/lighthouse.ts` ใช้เซิร์ฟเวอร์เหมือน e2e)
+และคะแนน Performance แกว่งตามเครื่อง จึงไม่เหมาะเป็นเกณฑ์ที่ทำให้ PR แดง ผลล่าสุดอยู่ที่ `docs/LIGHTHOUSE.md`
+ค่าที่ใช้คือค่าเริ่มต้นของ Lighthouse; สคริปต์ล้มถ้าหน้าถูกเปลี่ยนเส้นทาง (กันวัดหน้า login แทนหน้าจริง)
+
+`app/robots.ts` อนุญาตทุกเส้นทาง: `Disallow: /` ทำให้ audit `is-crawlable` ตกทุกหน้า (SEO 63) คนที่ยังไม่ล็อกอินถูก proxy ส่งไป `/login` อยู่แล้ว
+
 ## calculateRun เขียนสลิปแบบ batch, transaction 20 วินาที, maxDuration 60 วินาที (M7b)
 
 **ปัญหา:** `calculateRun` upsert สลิปทีละคน (1 + N คำสั่ง) ใน interactive transaction เดียว ทุกคำสั่งรอ

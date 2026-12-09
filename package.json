@@ -26,6 +26,8 @@
     "db:reset-demo": "tsx prisma/reset-demo.ts",
     "db:validate": "prisma validate",
     "bench:payroll": "tsx scripts/bench-payroll.ts",
+    "lighthouse": "tsx scripts/lighthouse.ts",
+    "screenshots": "tsx scripts/screenshots.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -50,6 +52,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.0",
     "fast-check": "^4.11.0",
+    "lighthouse": "^13.7.0",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
