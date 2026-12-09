@@ -20,9 +20,11 @@ import {
   listRuns,
   lockPayrollRun,
 } from "@/server/services/payroll";
-import type { PrismaClient } from "@/server/db/generated/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/server/db/generated/client";
 import { PAYROLL_TRANSACTION } from "@/server/services/payroll";
 import { db, setupTestDb } from "./db";
+import { testDatabaseUrl } from "./test-database-url";
 import { day, makeDepartment, makeLeave, makeLeaveType, makePaidEmployee, makeSalary } from "./factories";
 
 setupTestDb();
@@ -310,6 +312,46 @@ describe("calculate", () => {
     await db.employee.update({ where: { id: staff.employee.id }, data: { endDate: day("2025-12-31") } });
     await calculateRun(db, hr1.actor, run.id);
     expect(await db.payslip.count({ where: { runId: run.id } })).toBe(2);
+  });
+
+  it("updates changed payslips in place and adds new people in the same recalculation (M7b batch write)", async () => {
+    const run = await createNextRun(db, hr1.actor, TODAY);
+    await calculateRun(db, hr1.actor, run.id);
+    const before = await slipOf(run.id, staff.employee.id);
+    await makeLeave(staff.employee.id, { leaveTypeId: unpaid.id, status: "APPROVED", startDate: "2026-01-12", endDate: "2026-01-13" });
+    const newcomer = await makePaidEmployee(15_000);
+    await calculateRun(db, hr1.actor, run.id);
+
+    const after = await slipOf(run.id, staff.employee.id);
+    expect(after.id).toBe(before.id);
+    expect(after.unpaidDays.toString()).toBe("2");
+    expect(after).toMatchObject({ unpaidDeductionSatang: 200_000, grossSatang: 2_800_000 });
+    expect(await slipOf(run.id, newcomer.employee.id)).toMatchObject({ grossSatang: 1_500_000, ssoSatang: 75_000 });
+    expect(await db.payslip.count({ where: { runId: run.id } })).toBe(4);
+  });
+
+  it("talks to the database a fixed number of times whatever the head count (M7b)", async () => {
+    const counted = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }), log: [{ emit: "event", level: "query" }] });
+    let statements = 0;
+    counted.$on("query", () => statements++);
+    const countCalculate = async (runId: string) => {
+      statements = 0;
+      await calculateRun(counted, hr1.actor, runId);
+      return statements;
+    };
+    try {
+      const run = await createNextRun(db, hr1.actor, TODAY);
+      const fewFirst = await countCalculate(run.id); // 3 people, all new payslips
+      const fewAgain = await countCalculate(run.id); // 3 people, all updated
+      for (let i = 0; i < 12; i++) await makePaidEmployee(20_000 + i * 1_000);
+      const many = await countCalculate(run.id); // 15 people: 3 updated, 12 new
+      expect(await db.payslip.count({ where: { runId: run.id } })).toBe(15);
+      expect(many).toBe(fewFirst);
+      expect(fewAgain).toBeLessThan(fewFirst); // no insert when everyone already has a payslip
+      expect(many).toBeLessThanOrEqual(13);
+    } finally {
+      await counted.$disconnect();
+    }
   });
 
   it("refuses a negative net, naming the employee, and writes nothing", async () => {
