@@ -4,6 +4,7 @@ coverage/
 playwright-report/
 test-results/
 src/server/db/generated/
+tests/integration/.stale-client/
 next-env.d.ts
 *.tsbuildinfo
 .env

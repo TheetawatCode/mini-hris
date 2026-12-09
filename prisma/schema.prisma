@@ -111,6 +111,8 @@ model LeaveType {
   requiresAttachmentAfterDays Int?
   /// Months of service before this leave may be taken (vacation: 12). Every day of the leave must fall on or after it.
   minServiceMonths            Int            @default(0)
+  /// Inactive types take no new requests (drafts or submissions); existing requests stay as they are.
+  active                      Boolean        @default(true)
   leaveRequests               LeaveRequest[]
 }
 

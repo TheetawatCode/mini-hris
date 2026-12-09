@@ -19,6 +19,13 @@ export const ACTION_LABELS: Record<string, string> = {
   "payroll.calculate": "คำนวณเงินเดือน",
   "payroll.approve": "อนุมัติรอบเงินเดือน",
   "payroll.lock": "ปิดรอบเงินเดือน",
+  "leaveType.update": "แก้ไขประเภทการลา",
+  "leaveType.deactivate": "ปิดใช้งานประเภทการลา",
+  "leaveType.activate": "เปิดใช้งานประเภทการลา",
+  "leaveType.delete": "ลบประเภทการลา",
+  "holiday.create": "เพิ่มวันหยุด",
+  "holiday.update": "แก้ไขวันหยุด",
+  "holiday.delete": "ลบวันหยุด",
 };
 
 export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
@@ -51,6 +58,13 @@ export const FIELD_LABELS: Record<string, string> = {
   netSatang: "จ่ายสุทธิรวม",
   calculatedById: "ผู้คำนวณ",
   approvedById: "ผู้อนุมัติ",
+  date: "วันที่",
+  nameTh: "ชื่อ",
+  daysPerYear: "สิทธิ์ต่อปี (วัน)",
+  paid: "รับค่าจ้าง",
+  minServiceMonths: "อายุงานขั้นต่ำ (เดือน)",
+  requiresAttachmentAfterDays: "ต้องแนบไฟล์ตั้งแต่ (วัน)",
+  active: "ใช้งาน",
 };
 
 const VALUES: Record<string, Record<string, string>> = {
@@ -99,7 +113,7 @@ function formatValue(action: string, key: string, value: unknown, names: AuditNa
   const period = key === "period" ? /^(\d{4})-(\d{2})$/.exec(value) : null;
   if (period) return formatPeriod(Number(period[1]), Number(period[2]));
   // Only date fields: free text that looks like a date stays as typed.
-  if (key.endsWith("Date") && /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(new Date(`${value}T00:00:00.000Z`));
+  if ((key.endsWith("Date") || key === "date") && /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(new Date(`${value}T00:00:00.000Z`));
   return VALUES[key]?.[value] ?? value;
 }
 

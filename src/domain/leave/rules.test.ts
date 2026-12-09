@@ -11,8 +11,10 @@ import {
   eligibleFrom,
   findOverlap,
   formatThaiDate,
+  holidayChangeAffects,
   isInLockedPeriod,
   lockedThrough,
+  overdrawnYears,
   remainingHalves,
 } from "./rules";
 
@@ -237,5 +239,54 @@ describe("attachmentRequired", () => {
 describe("formatThaiDate", () => {
   it("shows the Buddhist Era year", () => {
     expect(formatThaiDate(d("2026-12-15"))).toBe("15 ธ.ค. 2569");
+  });
+});
+
+describe("holidayChangeAffects (M6b: a holiday under live leave is refused)", () => {
+  // Mon 4 – Fri 8 Jan 2027.
+  const week = span("2027-01-04", "2027-01-08");
+
+  it("a weekday inside the leave changes its working days", () => {
+    expect(holidayChangeAffects(week, "2027-01-06", NO_HOLIDAYS)).toBe(true);
+  });
+
+  it("a day outside the leave does not", () => {
+    expect(holidayChangeAffects(week, "2027-01-11", NO_HOLIDAYS)).toBe(false);
+  });
+
+  it("a weekend inside the leave does not (Fri–Mon over Sat 9)", () => {
+    expect(holidayChangeAffects(span("2027-01-08", "2027-01-11"), "2027-01-09", NO_HOLIDAYS)).toBe(false);
+  });
+
+  it("removing an existing holiday inside the leave does (it would become a working day)", () => {
+    expect(holidayChangeAffects(week, "2027-01-06", new Set(["2027-01-06"]))).toBe(true);
+  });
+
+  it("half days: the covered half of the first day counts", () => {
+    expect(holidayChangeAffects(span("2027-01-04", "2027-01-05", "AFTERNOON"), "2027-01-04", NO_HOLIDAYS)).toBe(true);
+  });
+});
+
+describe("overdrawnYears (M6b: lowering daysPerYear below what is held)", () => {
+  const held = [
+    leave("a", "APPROVED", span("2026-12-21", "2026-12-25")), // 5 days in 2569
+    leave("b", "PENDING", span("2027-01-04", "2027-01-05")), // 2 days in 2570
+    leave("c", "REJECTED", span("2027-02-01", "2027-02-26")), // holds nothing
+  ];
+
+  it("lists each year from `fromYear` on where held leave exceeds the new entitlement", () => {
+    expect(overdrawnYears({ entitlementDays: 1, existing: held, holidays: NO_HOLIDAYS, fromYear: 2026 })).toEqual([2026, 2027]);
+  });
+
+  it("only years over the limit", () => {
+    expect(overdrawnYears({ entitlementDays: 4, existing: held, holidays: NO_HOLIDAYS, fromYear: 2026 })).toEqual([2026]);
+  });
+
+  it("ignores years before `fromYear`", () => {
+    expect(overdrawnYears({ entitlementDays: 1, existing: held, holidays: NO_HOLIDAYS, fromYear: 2027 })).toEqual([2027]);
+  });
+
+  it("exactly used up is fine", () => {
+    expect(overdrawnYears({ entitlementDays: 5, existing: held, holidays: NO_HOLIDAYS, fromYear: 2026 })).toEqual([]);
   });
 });

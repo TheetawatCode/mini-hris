@@ -84,7 +84,16 @@ export async function listAuditLog(db: PrismaClient, actor: Actor, filters: Audi
   const runById = new Map(runs.map((row) => [row.id, row]));
 
   /** What the row is about. A deleted draft or an unknown entity has no subject. */
-  const subjectOf = (entity: string, id: string) => {
+  const subjectOf = (entity: string, id: string, before: unknown, after: unknown) => {
+    // A deleted leave type or holiday is named from what the row recorded.
+    const recorded = (after ?? before) as { nameTh?: unknown; date?: unknown } | null;
+    if (entity === "LeaveType") {
+      const name = names.leaveTypes[id] ?? (typeof recorded?.nameTh === "string" ? recorded.nameTh : null);
+      return { kind: "label" as const, text: name };
+    }
+    if (entity === "Holiday" && typeof recorded?.nameTh === "string" && typeof recorded.date === "string") {
+      return { kind: "holiday" as const, name: recorded.nameTh, date: new Date(`${recorded.date}T00:00:00.000Z`) };
+    }
     if (entity === "Employee") return { kind: "person" as const, name: names.employees[id] ?? null };
     if (entity === "User") return { kind: "person" as const, name: names.users[id] ?? null };
     const run = entity === "PayrollRun" ? runById.get(id) : undefined;
@@ -102,7 +111,7 @@ export async function listAuditLog(db: PrismaClient, actor: Actor, filters: Audi
       at: row.at,
       action: row.action,
       actorName: row.actor.name,
-      subject: subjectOf(row.entity, row.entityId),
+      subject: subjectOf(row.entity, row.entityId, row.before, row.after),
       before: row.before,
       after: row.after,
     })),

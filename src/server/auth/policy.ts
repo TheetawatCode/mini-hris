@@ -72,6 +72,11 @@ export function canManageEmployees(actor: Actor): boolean {
   return actor.role === "HR";
 }
 
+/** Leave types and holidays (/hr/settings). */
+export function canManageSettings(actor: Actor): boolean {
+  return actor.role === "HR";
+}
+
 /** Calculate (or recalculate) and lock a payroll run. */
 export function canCalculatePayroll(actor: Actor): boolean {
   return actor.role === "HR";

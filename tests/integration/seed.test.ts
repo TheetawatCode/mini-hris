@@ -3,6 +3,7 @@ import { DEMO_ACCOUNTS } from "@/server/auth/demo";
 import { authorizeDemo, authorizePassword } from "@/server/auth/credentials";
 import { resetDemo } from "../../prisma/reset-demo";
 import { seedDatabase } from "../../prisma/seed";
+import { getLeaveFormData } from "@/server/services/leave";
 import { db, setupTestDb } from "./db";
 import { testDatabaseUrl } from "./test-database-url";
 
@@ -12,6 +13,25 @@ const NOW = new Date("2026-12-07T00:00:00.000Z"); // business today
 const PASSWORD = "seed-test-password";
 
 describe("seed (docs/TEST_PLAN.md section 7)", () => {
+  // Regression (PR #14): every leave type looked inactive after reset-demo, so nobody could request leave.
+  it.each([
+    ["seed", () => seedDatabase(db, { password: PASSWORD })],
+    ["reset-demo", () => resetDemo(db, { password: PASSWORD }, { DATABASE_URL: testDatabaseUrl(), DEMO_MODE: "true" }, () => {})],
+  ])("after %s every leave type is active, and an employee can pick all 4", async (_, run) => {
+    await run();
+    const types = await db.leaveType.findMany({ orderBy: { code: "asc" } });
+    expect(types.map((type) => [type.code, type.active])).toEqual([
+      ["PERSONAL", true],
+      ["SICK", true],
+      ["UNPAID", true],
+      ["VACATION", true],
+    ]);
+    const user = await db.user.findUniqueOrThrow({ where: { email: DEMO_ACCOUNTS.EMPLOYEE } });
+    const actor = { userId: user.id, name: user.name, email: user.email, role: user.role, employeeId: user.employeeId };
+    const form = await getLeaveFormData(db, actor, NOW);
+    expect(form.types.map((type) => type.code).toSorted()).toEqual(["PERSONAL", "SICK", "UNPAID", "VACATION"]);
+  });
+
   it("creates 3 departments and 15 people: 2 HR, 3 managers, 10 employees", async () => {
     await seedDatabase(db, { password: PASSWORD });
 

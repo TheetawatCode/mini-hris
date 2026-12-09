@@ -44,3 +44,10 @@ export function putLeave(rows: { id: string; code: string; type: string; date: s
 export function removeLeave(ids: string[]) {
   return withDb((db) => db.leaveRequest.deleteMany({ where: { id: { in: ids } } }));
 }
+
+/** Holidays a spec adds, removed so a retry starts clean. */
+export function removeHolidays(dates: string[]) {
+  return withDb((db) =>
+    db.holiday.deleteMany({ where: { date: { in: dates.map((date) => new Date(`${date}T00:00:00.000Z`)) } } }),
+  );
+}

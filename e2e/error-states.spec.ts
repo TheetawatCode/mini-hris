@@ -6,6 +6,7 @@ const PAGES = [
   { fault: "dashboard", path: "/", recovered: "summary-payday" },
   { fault: "calendar", path: "/calendar", recovered: null },
   { fault: "audit", path: "/hr/audit", recovered: null },
+  { fault: "settings", path: "/hr/settings", recovered: null },
 ] as const;
 
 for (const { fault, path, recovered } of PAGES) {
