@@ -20,4 +20,21 @@ describe("checkEnv", () => {
   it.each([undefined, "false"])("does not need DEMO_TODAY when DEMO_MODE=%s", (mode) => {
     expect(() => checkEnv({ DEMO_MODE: mode })).not.toThrow();
   });
+
+  describe("E2E_FAULTS", () => {
+    it.each([{ NODE_ENV: "production" }, { VERCEL_ENV: "preview" }, { VERCEL_ENV: "production" }, { NODE_ENV: "production", VERCEL_ENV: "production" }])(
+      "stops build and start when it is on with %j",
+      (where) => {
+        expect(() => checkEnv({ E2E_FAULTS: "true", ...where })).toThrow(/E2E_FAULTS=true ใช้ร่วมกับ .* ไม่ได้/);
+      },
+    );
+
+    it.each([{ NODE_ENV: "test" }, { NODE_ENV: "development" }, {}, { VERCEL_ENV: "" }, { VERCEL_ENV: "  " }])("is allowed outside production with %j", (where) => {
+      expect(() => checkEnv({ E2E_FAULTS: "true", ...where })).not.toThrow();
+    });
+
+    it.each([undefined, "false", "1"])("is not a problem in production when E2E_FAULTS=%s", (value) => {
+      expect(() => checkEnv({ E2E_FAULTS: value, NODE_ENV: "production", VERCEL_ENV: "production" })).not.toThrow();
+    });
+  });
 });
