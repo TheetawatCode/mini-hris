@@ -25,6 +25,7 @@
     "db:seed": "prisma db seed",
     "db:reset-demo": "tsx prisma/reset-demo.ts",
     "db:validate": "prisma validate",
+    "bench:payroll": "tsx scripts/bench-payroll.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

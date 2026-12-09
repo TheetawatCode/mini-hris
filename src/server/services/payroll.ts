@@ -37,7 +37,7 @@ import {
   canLockPayroll,
   canViewPayslip,
 } from "@/server/auth/policy";
-import { Prisma, type PrismaClient } from "@/server/db/generated/client";
+import { Prisma, type PayrollRun, type PrismaClient } from "@/server/db/generated/client";
 import { NotFoundError, ValidationError } from "./errors";
 
 type Tx = Prisma.TransactionClient;
@@ -69,18 +69,18 @@ function audit(tx: Tx, actor: Actor, action: string, runId: string, before: Pris
 
 /** Locks the run row; transitions of the same run wait for each other. */
 async function lockRun(tx: Tx, id: string) {
-  await tx.$queryRaw`SELECT "id" FROM "PayrollRun" WHERE "id" = ${id} FOR UPDATE`;
-  const run = await tx.payrollRun.findUnique({ where: { id } });
+  const [run] = await tx.$queryRaw<PayrollRun[]>`SELECT * FROM "PayrollRun" WHERE "id" = ${id} FOR UPDATE`;
   if (!run) throw new NotFoundError(RUN_NOT_FOUND);
   return run;
 }
 
 /**
- * Prisma gives an interactive transaction 5 s by default. Calculating or approving a month does one query
- * per payslip, which over a remote database (the Neon demo, from a GitHub runner) can pass that and fail
- * with P2028 halfway through a seed. These transactions only ever wait on the database, so allow longer.
+ * Prisma gives an interactive transaction 5 s by default. Before M7b a calculate did one upsert per
+ * payslip and passed that over a remote database (P2028 on the Neon demo from a GitHub runner). It now
+ * takes a fixed dozen statements whatever the head count (writePayslips), about 3 s at a 230 ms round
+ * trip; 20 s leaves room for a cold Neon compute, and stays well inside the pages' maxDuration (60 s).
  */
-export const PAYROLL_TRANSACTION = { timeout: 60_000, maxWait: 15_000 } as const;
+export const PAYROLL_TRANSACTION = { timeout: 20_000, maxWait: 10_000 } as const;
 
 const label = (ym: YearMonth) => `${ym.year}-${String(ym.month).padStart(2, "0")}`;
 
@@ -116,7 +116,8 @@ async function unpaidHalvesByEmployee(tx: Db, ym: YearMonth, status: "APPROVED" 
       where: { status, leaveType: { paid: false }, startDate: { lte: lastDayOf(ym) }, endDate: { gte: firstDayOf(ym) } },
       select: { employeeId: true, startDate: true, endDate: true, startHalf: true, endHalf: true },
     }),
-    tx.holiday.findMany({ select: { date: true } }),
+    // Only the month's holidays matter: halvesInMonth counts the days of the month alone.
+    tx.holiday.findMany({ where: { date: { gte: firstDayOf(ym), lte: lastDayOf(ym) } }, select: { date: true } }),
   ]);
   const holidays = new Set(holidayRows.map((row) => isoDay(row.date)));
   const halves = new Map<string, number>();
@@ -189,6 +190,36 @@ const COLUMN_KEYS = [
   "ytdWhtSatang",
 ] as const satisfies readonly (keyof Columns)[];
 
+/**
+ * Stores the run's payslips in three statements whatever the head count (M7b; one upsert per payslip
+ * made a remote calculate pass Prisma's transaction timeout). Existing rows are updated in place, so a
+ * recalculation keeps payslip ids; people no longer on the month's payroll lose theirs.
+ */
+async function writePayslips(tx: Tx, runId: string, slips: PayslipResult[]) {
+  const rows = slips.map((slip) => ({ employeeId: slip.employeeId, ...columns(slip) }));
+  const ids = rows.map((row) => row.employeeId);
+  await tx.payslip.deleteMany({ where: { runId, employeeId: { notIn: ids } } });
+
+  const int = (key: Exclude<keyof Columns, "unpaidDays">) => rows.map((row) => row[key]);
+  const updated = await tx.$queryRaw<{ employeeId: string }[]>`
+    UPDATE "Payslip" AS p SET
+      "baseSalarySatang" = v.base, "unpaidDays" = v.days, "unpaidDeductionSatang" = v.deduction,
+      "grossSatang" = v.gross, "ssoSatang" = v.sso, "whtSatang" = v.wht, "whtShortfallSatang" = v.shortfall,
+      "netSatang" = v.net, "ytdGrossSatang" = v.ytd_gross, "ytdSsoSatang" = v.ytd_sso, "ytdWhtSatang" = v.ytd_wht
+    FROM unnest(
+      ${ids}::text[], ${int("baseSalarySatang")}::int[], ${rows.map((row) => row.unpaidDays)}::numeric[],
+      ${int("unpaidDeductionSatang")}::int[], ${int("grossSatang")}::int[], ${int("ssoSatang")}::int[],
+      ${int("whtSatang")}::int[], ${int("whtShortfallSatang")}::int[], ${int("netSatang")}::int[],
+      ${int("ytdGrossSatang")}::int[], ${int("ytdSsoSatang")}::int[], ${int("ytdWhtSatang")}::int[]
+    ) AS v(employee_id, base, days, deduction, gross, sso, wht, shortfall, net, ytd_gross, ytd_sso, ytd_wht)
+    WHERE p."runId" = ${runId} AND p."employeeId" = v.employee_id
+    RETURNING p."employeeId"`;
+
+  const done = new Set(updated.map((row) => row.employeeId));
+  const fresh = rows.filter((row) => !done.has(row.employeeId));
+  if (fresh.length) await tx.payslip.createMany({ data: fresh.map((row) => ({ runId, ...row })) });
+}
+
 /** One payslip's employee and figures as text, to tell whether stored payslips still match the data. */
 const fingerprint = (row: Columns & { employeeId: string }) =>
   [row.employeeId, ...COLUMN_KEYS.map((key) => String(row[key]))].join("|");
@@ -228,15 +259,7 @@ export async function calculateRun(db: PrismaClient, actor: Actor, runId: string
     const status = rule(() => assertRunTransition(run.status, "calculate"));
     const slips = await computePayslips(tx, run);
 
-    await tx.payslip.deleteMany({ where: { runId, employeeId: { notIn: slips.map((slip) => slip.employeeId) } } });
-    for (const slip of slips) {
-      const data = columns(slip);
-      await tx.payslip.upsert({
-        where: { runId_employeeId: { runId, employeeId: slip.employeeId } },
-        update: data,
-        create: { runId, employeeId: slip.employeeId, ...data },
-      });
-    }
+    await writePayslips(tx, runId, slips);
     // Timestamps are real time from the database clock (SPEC A7), as in leave.ts.
     await tx.$executeRaw`
       UPDATE "PayrollRun" SET "status" = ${status}::"PayrollStatus", "calculatedById" = ${actor.userId},

@@ -14,6 +14,14 @@ import { CreateRunButton } from "./run-buttons";
 
 export const metadata: Metadata = { title: "รอบเงินเดือน · Mini HRIS" };
 
+/**
+ * Server Actions take the page's maxDuration (Next docs, route-segment-config/maxDuration). The payroll
+ * steps run here: a calculate is ~0.1 s next to the Neon database (sin1) and ~3 s at a 230 ms round trip,
+ * inside PAYROLL_TRANSACTION.timeout (20 s). 60 s is under the Vercel Hobby ceiling of 300 s, and a hung
+ * request fails in a minute instead of five. tests/max-duration.test.ts checks these numbers agree.
+ */
+export const maxDuration = 60;
+
 const cell = "px-(--space-4) py-(--space-3)";
 
 export default async function PayrollRunsPage() {

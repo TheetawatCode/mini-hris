@@ -109,11 +109,15 @@ CI ลำดับงาน: install → lint + typecheck → unit → integrati
 - วันพ้นสภาพ ≤ วันสุดท้ายของเดือนรอบ LOCKED ล่าสุด หรือตกในเดือนที่รอบ APPROVED → error เดียวกับเงินเดือน ไม่บันทึก
 - ยอดสลิปทั้งปีของพนักงาน seed ที่ตรงกับ golden case (ม.ค.–พ.ย. จาก seed + ธ.ค. คำนวณในเทสต์) ตรงทุกสตางค์
 - calculate ซ้ำใน CALCULATED ได้ผลเดิมถ้าข้อมูลไม่เปลี่ยน (idempotent) และไม่สร้างสลิปซ้ำ
+- calculate คุยกับฐานข้อมูลเป็นจำนวนคำสั่งคงที่ไม่ขึ้นกับจำนวนพนักงาน (3 คน = 15 คน); คำนวณซ้ำแก้สลิปเดิม (id เดิม) และเพิ่มสลิปคนใหม่ในครั้งเดียวกัน (M7b)
+- `maxDuration` ของหน้ารอบเงินเดือน ≤ เพดาน Vercel Hobby (300 วินาที) และมากกว่า transaction timeout + maxWait
 - ลาไม่รับค่าจ้างที่ APPROVED หลัง calculate → recalculate แล้วสลิปเปลี่ยน
 - หลัง LOCKED: update/delete Payslip ผ่าน Prisma ตรง ๆ ล้มเหลวที่ระดับ DB (trigger)
 - ยอด YTD ของเดือน m ตรงกับผลรวมสลิปเดือน 1..m−1 ที่ LOCKED
 - พนักงานพ้นสภาพก่อนเดือนนั้น ไม่มีสลิป; เข้า ม.33 = false → sso 0
 - ทุกการกระทำมี AuditLog ใน transaction เดียวกัน (ถ้า audit ล้ม ทั้งหมด rollback)
+
+**Workflows (`tests/workflows.test.ts`):** ไม่มี action ที่รันบน Node 20; reset-demo มี cron ที่ตรง 03:00 น. เวลาไทย, `workflow_dispatch`, `timeout-minutes`, concurrency ไม่รันซ้อน, ตรวจ secret เป็นขั้นแรกก่อน checkout, ไม่ echo ค่า secret
 
 ## 5. E2E (Playwright)
 

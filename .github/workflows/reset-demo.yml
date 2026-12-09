@@ -1,40 +1,49 @@
 name: reset-demo
 
-# Manual only. Migrates the demo database, then DELETES every row and seeds it again.
+# Migrates the demo database, then DELETES every row and seeds it again.
+# Runs every night and by hand (Actions → reset-demo → Run workflow).
 on:
+  schedule:
+    # 20:00 UTC = 03:00 Asia/Bangkok (UTC+7, no daylight saving) of the next day.
+    # GitHub may start a scheduled run some minutes late when it is busy.
+    - cron: "0 20 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One reset at a time: a run started while another is going waits for it, never runs alongside it.
 concurrency:
   group: reset-demo
   cancel-in-progress: false
 
 jobs:
   reset:
-    # The schema and seed of main are what is deployed.
+    # The schema and seed of main are what is deployed. Scheduled runs always use the default branch.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # Stop before touching the database. Names only: never print the values.
+      # First step: fail before checkout, install or any database work. Names only: never print the values.
       - name: Check secrets
         env:
           HAS_DATABASE_URL: ${{ secrets.DATABASE_URL != '' }}
           HAS_SEED_USER_PASSWORD: ${{ secrets.SEED_USER_PASSWORD != '' }}
         run: |
-          if [ "$HAS_DATABASE_URL" != "true" ] || [ "$HAS_SEED_USER_PASSWORD" != "true" ]; then
-            echo "::error::Set the repository secrets DATABASE_URL and SEED_USER_PASSWORD."
+          missing=""
+          [ "$HAS_DATABASE_URL" = "true" ] || missing="$missing DATABASE_URL"
+          [ "$HAS_SEED_USER_PASSWORD" = "true" ] || missing="$missing SEED_USER_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (Settings → Secrets and variables → Actions)."
             exit 1
           fi
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Migrate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

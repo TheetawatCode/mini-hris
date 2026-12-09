@@ -86,13 +86,20 @@ const LEAVE_TYPES = [
 ];
 
 /**
- * Company holidays 2569 (2026), following the official public holiday list.
- * Lunar dates: Makha Bucha 3 Mar, Visakha Bucha 31 May (substitute 1 Jun),
+ * Company holidays 2569 (2026), following the official public holiday list: 22 days, reviewed and
+ * confirmed by the project owner in M7b (PR #16).
+ * Lunar dates: Makha Bucha 3 Mar, Visakha Bucha 31 May (substitute Mon 1 Jun),
  * Asalha Bucha 29 Jul, Khao Phansa 30 Jul. Weekend holidays get a substitute weekday.
- * Extra one-off days the cabinet may add are left out; HR adds them in /hr/settings.
+ *
+ * Special holidays (cabinet resolutions):
+ * - Fri 2 Jan 2569: added by the cabinet resolution of 12 Nov 2567.
+ * - Not added: Tue 2 Jun and Fri 31 Jul 2569 (the proposal was withdrawn by the cabinet on 2 Dec 2568),
+ *   and Fri 16 Oct 2569 (a day off for government offices in Bangkok only).
+ * Other one-off days the cabinet adds later: HR adds them in /hr/settings.
  */
 export const HOLIDAYS_2569: [string, string][] = [
   ["2026-01-01", "วันขึ้นปีใหม่"],
+  ["2026-01-02", "วันหยุดพิเศษ"], // มติ ครม. 12 พ.ย. 2567
   ["2026-03-03", "วันมาฆบูชา"],
   ["2026-04-06", "วันจักรี"],
   ["2026-04-13", "วันสงกรานต์"],
