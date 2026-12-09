@@ -22,6 +22,7 @@ import { assertAllowed, canManageSettings } from "@/server/auth/policy";
 import { Prisma, type PrismaClient } from "@/server/db/generated/client";
 import { parseInput } from "./employee-schema";
 import { NotFoundError, ValidationError } from "./errors";
+import { LEAVE_TYPE_FIELDS } from "./leave-type-fields";
 import { lockHolidaysExclusive } from "./locks";
 import { holidaySchema, leaveTypeSchema } from "./settings-schema";
 
@@ -132,7 +133,10 @@ async function readClosedThrough(db: Db): Promise<Date | null> {
 export async function getSettings(db: PrismaClient, actor: Actor, year: number) {
   assertAllowed(canManageSettings(actor));
   const [types, holidays, through, years, holidayCount] = await Promise.all([
-    db.leaveType.findMany({ orderBy: { code: "asc" }, include: { _count: { select: { leaveRequests: true } } } }),
+    db.leaveType.findMany({
+      orderBy: { code: "asc" },
+      select: { ...LEAVE_TYPE_FIELDS, _count: { select: { leaveRequests: true } } },
+    }),
     db.holiday.findMany({
       where: { date: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } },
       orderBy: { date: "asc" },
@@ -168,7 +172,7 @@ const typeSnapshot = (row: LeaveTypeFields & { active: boolean }) => ({
 /** Locks the type row: leave writes read it FOR SHARE, so they wait for this change, or it for them. */
 async function lockLeaveType(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT "id" FROM "LeaveType" WHERE "id" = ${id} FOR UPDATE`;
-  const row = await tx.leaveType.findUnique({ where: { id } });
+  const row = await tx.leaveType.findUnique({ where: { id }, select: LEAVE_TYPE_FIELDS });
   if (!row) throw new NotFoundError("ไม่พบประเภทการลา");
   return row;
 }

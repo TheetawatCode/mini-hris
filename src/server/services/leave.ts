@@ -38,6 +38,7 @@ import { Prisma, type PrismaClient } from "@/server/db/generated/client";
 import { parseInput } from "./employee-schema";
 import { NotFoundError, ValidationError } from "./errors";
 import { approveSchema, leaveFormSchema, rejectSchema } from "./leave-schema";
+import { LEAVE_TYPE_FIELDS } from "./leave-type-fields";
 import { lockHolidaysShared } from "./locks";
 
 type Tx = Prisma.TransactionClient;
@@ -236,7 +237,7 @@ async function writeLeave(
     // One query at a time: a transaction is a single connection.
     // FOR SHARE: a settings change to this type (paid, entitlement, active) waits for this request, or it for that.
     await tx.$queryRaw`SELECT "id" FROM "LeaveType" WHERE "id" = ${form.leaveTypeId} FOR SHARE`;
-    const type = await tx.leaveType.findUnique({ where: { id: form.leaveTypeId } });
+    const type = await tx.leaveType.findUnique({ where: { id: form.leaveTypeId }, select: LEAVE_TYPE_FIELDS });
     const employee = await tx.employee.findUniqueOrThrow({
       where: { id: employeeId },
       select: { startDate: true, endDate: true },
@@ -408,7 +409,7 @@ export type BalanceRow = {
 /** Balance of each leave type in `year` for one employee: entitlement − approved − pending. */
 async function balancesFor(db: Db, employeeId: string, year: number, today: Date): Promise<BalanceRow[]> {
   const [types, employee, held, holidays] = await Promise.all([
-    db.leaveType.findMany({ orderBy: { code: "asc" } }),
+    db.leaveType.findMany({ orderBy: { code: "asc" }, select: LEAVE_TYPE_FIELDS }),
     db.employee.findUniqueOrThrow({ where: { id: employeeId }, select: { startDate: true } }),
     heldLeave(db, employeeId),
     loadHolidays(db),
@@ -546,7 +547,7 @@ export async function previewLeave(
   const span: LeaveSpan = { start: form.startDate, end: form.endDate, startHalf: form.startHalf, endHalf: form.endHalf };
 
   const [type, employee, holidays, held] = await Promise.all([
-    db.leaveType.findUnique({ where: { id: form.leaveTypeId } }),
+    db.leaveType.findUnique({ where: { id: form.leaveTypeId }, select: LEAVE_TYPE_FIELDS }),
     db.employee.findUniqueOrThrow({ where: { id: employeeId }, select: { startDate: true } }),
     loadHolidays(db),
     heldLeave(db, employeeId, excludeId ?? undefined),
