@@ -13,7 +13,7 @@ describe("FileInput", () => {
     expect(markup).toContain('id="f"');
     expect(markup).toContain('name="attachment"');
     expect(markup).toContain("sr-only");
-    expect(markup).not.toContain("hidden=");
+    expect(markup).not.toMatch(/ hidden=/); // not display:none, so it stays focusable
   });
 
   it("says it in Thai: a button and 'no file chosen'", () => {
