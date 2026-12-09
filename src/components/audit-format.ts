@@ -2,6 +2,7 @@
 import { formatBaht } from "@/domain/money";
 import type { AuditNames } from "@/server/services/audit";
 import { formatDate, formatLeaveDays, formatPeriod } from "./format";
+import { LEAVE_STATUS, PAYROLL_STATUS } from "./status-badge";
 
 export const ACTION_LABELS: Record<string, string> = {
   "leave.draft_create": "บันทึกร่างใบลา",
@@ -73,20 +74,11 @@ const VALUES: Record<string, Record<string, string>> = {
   endHalf: { MORNING: "ครึ่งเช้า", AFTERNOON: "ครึ่งบ่าย" },
 };
 
-const LEAVE_STATUS: Record<string, string> = {
-  DRAFT: "ฉบับร่าง",
-  PENDING: "รออนุมัติ",
-  APPROVED: "อนุมัติแล้ว",
-  REJECTED: "ไม่อนุมัติ",
-  CANCELLED: "ยกเลิกแล้ว",
-};
-// Same words as PayrollStatusBadge.
-const PAYROLL_STATUS: Record<string, string> = {
-  DRAFT: "ฉบับร่าง",
-  CALCULATED: "รออนุมัติ",
-  APPROVED: "อนุมัติแล้ว",
-  LOCKED: "ปิดรอบแล้ว",
-};
+// The words of the StatusBadge table, so the audit log never drifts from the badges.
+const words = (table: Record<string, { label: string }>): Record<string, string> =>
+  Object.fromEntries(Object.entries(table).map(([status, { label }]) => [status, label]));
+const LEAVE_STATUS_WORDS = words(LEAVE_STATUS);
+const PAYROLL_STATUS_WORDS = words(PAYROLL_STATUS);
 
 const REFERENCES: Record<string, keyof AuditNames> = {
   departmentId: "departments",
@@ -108,7 +100,7 @@ function formatValue(action: string, key: string, value: unknown, names: AuditNa
   if (typeof value !== "string") return typeof value === "object" ? JSON.stringify(value) : String(value);
   const reference = REFERENCES[key];
   if (reference) return names[reference][value] ?? "(ไม่พบข้อมูล)";
-  if (key === "status") return (action.startsWith("payroll.") ? PAYROLL_STATUS : LEAVE_STATUS)[value] ?? value;
+  if (key === "status") return (action.startsWith("payroll.") ? PAYROLL_STATUS_WORDS : LEAVE_STATUS_WORDS)[value] ?? value;
   if (key === "workingDays") return formatLeaveDays(value);
   const period = key === "period" ? /^(\d{4})-(\d{2})$/.exec(value) : null;
   if (period) return formatPeriod(Number(period[1]), Number(period[2]));
