@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formatDate, formatLeaveDays, formatLeaveRange, formatPeriod } from "@/components/format";
+import { formatDate, formatLeaveRange, formatPeriod } from "@/components/format";
+import { LeaveDays } from "@/components/figure";
 import { MessageState } from "@/components/states";
 import { LeaveStatusBadge } from "@/components/status-badge";
 import { SummaryCard, SummaryStrip } from "@/components/summary-strip";
@@ -82,12 +83,20 @@ export default async function DashboardPage() {
             testId="summary-vacation"
             icon="leave"
             label="วันลาพักร้อนคงเหลือของฉัน"
-            value={vacation.eligibleFrom ? "ยังไม่มีสิทธิ์" : formatLeaveDays(vacation.remaining ?? "0")}
+            value={
+              !vacation.active ? "–" : vacation.eligibleFrom ? "ยังไม่มีสิทธิ์" : <LeaveDays days={vacation.remaining ?? "0"} />
+            }
           >
             <p>
-              {vacation.eligibleFrom
-                ? `มีสิทธิ์ตั้งแต่ ${formatDate(vacation.eligibleFrom)}`
-                : `จากสิทธิ์ ${vacation.entitlementDays} วัน ปี ${today.getUTCFullYear() + 543}`}
+              {!vacation.active ? (
+                "ประเภทลานี้ถูกปิดใช้งาน"
+              ) : vacation.eligibleFrom ? (
+                `มีสิทธิ์ตั้งแต่ ${formatDate(vacation.eligibleFrom)}`
+              ) : (
+                <>
+                  จากสิทธิ์ <LeaveDays days={vacation.entitlementDays} /> ปี {today.getUTCFullYear() + 543}
+                </>
+              )}
             </p>
           </SummaryCard>
         )}
@@ -105,7 +114,7 @@ export default async function DashboardPage() {
                     <p className="font-medium">{item.employeeName}</p>
                     <p className="text-body-sm text-ink-muted">
                       {item.typeName} · {formatLeaveRange(item.startDate, item.endDate, item.startHalf, item.endHalf)} ·{" "}
-                      {formatLeaveDays(item.workingDays)}
+                      <LeaveDays days={item.workingDays} />
                     </p>
                   </div>
                   <LeaveStatusBadge status="PENDING" />
@@ -130,7 +139,7 @@ export default async function DashboardPage() {
                     <p className="font-medium">{leave.typeName}</p>
                     <p className="text-body-sm text-ink-muted">
                       {formatLeaveRange(leave.startDate, leave.endDate, leave.startHalf, leave.endHalf)} ·{" "}
-                      {formatLeaveDays(leave.workingDays)}
+                      <LeaveDays days={leave.workingDays} />
                     </p>
                   </div>
                   <LeaveStatusBadge status={leave.status} />

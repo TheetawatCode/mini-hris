@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { formatLeaveDays, formatLeaveRange } from "@/components/format";
+import { formatLeaveRange } from "@/components/format";
+import { LeaveDays } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
 import { LeaveStatusBadge } from "@/components/status-badge";
@@ -51,7 +52,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                   </p>
                   <p>
                     {request.typeName} · {range} ·{" "}
-                    <span className="font-mono">{formatLeaveDays(request.workingDays)}</span>
+                    <LeaveDays days={request.workingDays} />
                   </p>
                   <p className="text-body-sm text-ink-muted">เหตุผล: {request.reason}</p>
                   {request.attachmentName && (

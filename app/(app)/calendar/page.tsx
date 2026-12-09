@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatPeriod } from "@/components/format";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
+import { LEAVE_STATUS } from "@/components/status-badge";
 import { buttonSecondary } from "@/components/ui";
 import { injectFault } from "@/server/fault";
 import { requirePageUser } from "@/server/auth/page";
@@ -14,9 +15,10 @@ export const metadata: Metadata = { title: "ปฏิทินทีม · Mini 
 
 const WEEKDAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const HALF = { MORNING: "ครึ่งเช้า", AFTERNOON: "ครึ่งบ่าย" } as const;
+// Words and icons come from the StatusBadge table; a pending request also gets a dashed border.
 const STATUS = {
-  APPROVED: { label: "อนุมัติแล้ว", icon: "check", tone: "border-success bg-success-tint text-success" },
-  PENDING: { label: "รออนุมัติ", icon: "clock", tone: "border-dashed border-warning bg-warning-tint text-warning" },
+  APPROVED: { ...LEAVE_STATUS.APPROVED, border: "border-success" },
+  PENDING: { ...LEAVE_STATUS.PENDING, border: "border-dashed border-warning" },
 } as const;
 
 const fullDate = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", {
@@ -41,9 +43,9 @@ function monthHref(year: number, month: number) {
 }
 
 function Entry({ entry }: { entry: CalendarEntry }) {
-  const { label, icon, tone } = STATUS[entry.status];
+  const { label, icon, tone, border } = STATUS[entry.status];
   return (
-    <li data-testid="calendar-entry" data-status={entry.status} className={`rounded-sm border px-(--space-2) py-(--space-1) text-caption ${tone}`}>
+    <li data-testid="calendar-entry" data-status={entry.status} className={`rounded-sm border px-(--space-2) py-(--space-1) text-caption ${border} ${tone}`}>
       <span className="block break-words text-ink">{entry.name}</span>
       <span className="block text-ink">
         {entry.typeName ?? "ลา"}

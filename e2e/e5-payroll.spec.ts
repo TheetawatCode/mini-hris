@@ -4,11 +4,10 @@
  * December is then LOCKED for good, so the database is seeded again afterwards for the other specs.
  */
 import { readFileSync } from "node:fs";
-import { type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { formatBaht } from "../src/domain/money";
-import { e2eSeedPassword } from "./database-url";
 import { resetE2eDatabase } from "./global-setup";
-import { checkA11y, demoLogin } from "./helpers";
+import { checkA11y, demoLogin, passwordLogin } from "./helpers";
 
 type GoldenMonth = { month: number; grossAfterUnpaid: string; sso: string; wht: string; net: string };
 const golden: { cases: Record<string, { months: GoldenMonth[] }> } = JSON.parse(
@@ -28,14 +27,6 @@ const MATCHES: [string, string][] = [
 
 test.describe.configure({ mode: "serial" });
 test.afterAll(() => resetE2eDatabase());
-
-async function passwordLogin(page: Page, email: string) {
-  await page.goto("/login");
-  await page.getByLabel("อีเมล", { exact: true }).fill(email);
-  await page.getByLabel("รหัสผ่าน", { exact: true }).fill(e2eSeedPassword());
-  await page.getByRole("button", { name: "เข้าสู่ระบบ", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "หน้าแรก" })).toBeVisible();
-}
 
 test("E5: calculate, approve by a second HR user, lock", async ({ page, browser }) => {
   // HR 1 (the demo HR account) creates and calculates December.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formatDate, formatLeaveDays, formatLeaveRange } from "@/components/format";
+import { formatDate, formatLeaveRange } from "@/components/format";
+import { LeaveDays } from "@/components/figure";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
 import { LeaveStatusBadge } from "@/components/status-badge";
@@ -31,16 +32,15 @@ function Balance({ row, year }: { row: BalanceRow; year: number }) {
       ) : row.remaining === null ? (
         <>
           <p className="text-title">ไม่จำกัดวัน</p>
-          <p className="text-body-sm text-ink-muted">ใช้ไปปี {year + 543}: <span className="font-mono">{formatLeaveDays(row.used)}</span></p>
+          <p className="text-body-sm text-ink-muted">ใช้ไปปี {year + 543}: <LeaveDays days={row.used} /></p>
         </>
       ) : (
         <>
           <p className="text-title">
-            คงเหลือ <span className="font-mono">{formatLeaveDays(row.remaining)}</span>
+            คงเหลือ <LeaveDays days={row.remaining} />
           </p>
           <p className="text-body-sm text-ink-muted">
-            จากสิทธิ์ <span className="font-mono">{row.entitlementDays} วัน</span> · ใช้และรออนุมัติ{" "}
-            <span className="font-mono">{formatLeaveDays(row.used)}</span>
+            จากสิทธิ์ <LeaveDays days={row.entitlementDays} /> · ใช้และรออนุมัติ <LeaveDays days={row.used} />
           </p>
         </>
       )}
@@ -127,8 +127,8 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
                     <td className="px-(--space-4) py-(--space-3)">
                       {formatLeaveRange(request.startDate, request.endDate, request.startHalf, request.endHalf)}
                     </td>
-                    <td className="px-(--space-4) py-(--space-3) text-right font-mono">
-                      {formatLeaveDays(request.workingDays)}
+                    <td className="px-(--space-4) py-(--space-3) text-right">
+                      <LeaveDays days={request.workingDays} />
                     </td>
                     <td className="px-(--space-4) py-(--space-3)">
                       <LeaveStatusBadge status={request.status} />

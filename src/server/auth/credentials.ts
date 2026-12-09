@@ -4,6 +4,7 @@ import type { PrismaClient } from "@/server/db/generated/client";
 import { type Actor, loadActor } from "./actor";
 import { DEMO_ACCOUNTS, isDemoMode } from "./demo";
 import { DemoAccountInactiveError, DemoAccountNotFoundError } from "./demo-errors";
+import { passwordCredentials } from "./password-schema";
 
 type Db = Pick<PrismaClient, "user">;
 
@@ -16,11 +17,6 @@ export function hashPassword(password: string): Promise<string> {
 // Hash of a random throwaway string. Compared against when the email is unknown,
 // so a miss costs the same time as a wrong password (no account enumeration by timing).
 const DUMMY_HASH = "$2b$12$76TpOub.zfsIU.ULMmBtzu33iX5e.2afApvGgC//./O1fR7aKtHF6";
-
-export const passwordCredentials = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
-  password: z.string().min(1).max(200),
-});
 
 export const demoCredentials = z.object({
   role: z.enum(["EMPLOYEE", "MANAGER", "HR"]),

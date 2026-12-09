@@ -17,6 +17,10 @@ import {
 const dialogClass =
   "m-auto w-[min(32rem,calc(100%-2rem))] rounded-lg bg-canvas p-(--space-6) text-ink shadow-overlay backdrop:bg-navy/50";
 const smallButton = "min-h-(--hit-min) px-(--space-3) text-body-sm";
+// The same width in every row, whatever the label ("เปิดใช้งาน" / "ปิดใช้งาน"), so the buttons line up.
+const editWidth = "min-w-[4.5rem]";
+const toggleWidth = "min-w-[7rem]";
+const deleteWidth = "min-w-[4rem]";
 
 /** A modal that closes itself once its action has saved. */
 function useDialog(state: FormState) {
@@ -71,7 +75,7 @@ function ConfirmDelete({
   const dialog = useDialog(state);
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className={`${buttonSecondary} ${smallButton} text-danger`}>
+      <button type="button" onClick={() => dialog.current?.showModal()} className={`${buttonSecondary} ${smallButton} ${deleteWidth} text-danger`}>
         ลบ<span className="sr-only"> {label}</span>
       </button>
       <DialogShell dialog={dialog} title={title}>
@@ -128,7 +132,7 @@ function EditLeaveType({ type }: { type: LeaveTypeView }) {
 
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className={`${buttonSecondary} ${smallButton}`}>
+      <button type="button" onClick={() => dialog.current?.showModal()} className={`${buttonSecondary} ${smallButton} ${editWidth}`}>
         แก้ไข<span className="sr-only"> {type.nameTh}</span>
       </button>
       <DialogShell dialog={dialog} title={`แก้ไขประเภทการลา: ${type.nameTh}`}>
@@ -182,7 +186,7 @@ function ToggleActive({ type }: { type: LeaveTypeView }) {
   const [state, action, pending] = useActionState(setLeaveTypeActiveAction.bind(null, type.id, !type.active), initialFormState);
   return (
     <form action={action} className="contents">
-      <button type="submit" disabled={pending} className={`${buttonSecondary} ${smallButton}`}>
+      <button type="submit" disabled={pending} className={`${buttonSecondary} ${smallButton} ${toggleWidth}`}>
         {type.active ? "ปิดใช้งาน" : "เปิดใช้งาน"}
         <span className="sr-only"> {type.nameTh}</span>
       </button>
@@ -193,7 +197,7 @@ function ToggleActive({ type }: { type: LeaveTypeView }) {
 
 export function LeaveTypeActions({ type }: { type: LeaveTypeView }) {
   return (
-    <div className="flex flex-wrap justify-end gap-(--space-2)">
+    <div className="flex flex-wrap justify-start gap-(--space-2)">
       <EditLeaveType type={type} />
       <ToggleActive type={type} />
       {type.requestCount === 0 && (
@@ -240,7 +244,7 @@ function EditHoliday({ holiday }: { holiday: { id: string; date: string; nameTh:
   const values = state.status === "error" ? state.values : { date: holiday.date, nameTh: holiday.nameTh };
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className={`${buttonSecondary} ${smallButton}`}>
+      <button type="button" onClick={() => dialog.current?.showModal()} className={`${buttonSecondary} ${smallButton} ${editWidth}`}>
         แก้ไข<span className="sr-only"> {holiday.label}</span>
       </button>
       <DialogShell dialog={dialog} title={`แก้ไขวันหยุด: ${holiday.nameTh}`}>
@@ -264,7 +268,7 @@ function EditHoliday({ holiday }: { holiday: { id: string; date: string; nameTh:
 
 export function HolidayActions({ holiday }: { holiday: { id: string; date: string; nameTh: string; label: string } }) {
   return (
-    <div className="flex flex-wrap justify-end gap-(--space-2)">
+    <div className="flex flex-wrap justify-start gap-(--space-2)">
       <EditHoliday holiday={holiday} />
       <ConfirmDelete
         label={holiday.label}

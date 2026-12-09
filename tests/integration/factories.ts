@@ -72,6 +72,7 @@ type LeaveTypeOptions = {
   daysPerYear?: number;
   requiresAttachmentAfterDays?: number | null;
   minServiceMonths?: number;
+  active?: boolean;
 };
 
 export async function makeLeaveType(overrides: LeaveTypeOptions = {}) {
@@ -83,6 +84,7 @@ export async function makeLeaveType(overrides: LeaveTypeOptions = {}) {
       paid: overrides.paid ?? true,
       requiresAttachmentAfterDays: overrides.requiresAttachmentAfterDays ?? null,
       minServiceMonths: overrides.minServiceMonths ?? 0,
+      active: overrides.active ?? true,
     },
   });
 }

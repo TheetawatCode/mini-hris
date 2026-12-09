@@ -64,11 +64,16 @@ export const newEmployeeSchema = z.object({ ...profileShape, baseSalary: salary 
 export const salaryChangeSchema = z.object({ effectiveDate: isoDay("วันที่มีผล"), baseSalary: salary });
 export const endEmploymentSchema = z.object({ endDate: isoDay("วันสุดท้ายของการทำงาน") });
 
+/** The first message of each field. */
+export function fieldErrorsOf(error: z.ZodError): Record<string, string> {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of error.issues) fieldErrors[String(issue.path[0] ?? "form")] ??= issue.message;
+  return fieldErrors;
+}
+
 /** Parses `input` or throws ValidationError with the first message of each field. */
 export function parseInput<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
   const result = schema.safeParse(input);
   if (result.success) return result.data;
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of result.error.issues) fieldErrors[String(issue.path[0] ?? "form")] ??= issue.message;
-  throw new ValidationError(fieldErrors);
+  throw new ValidationError(fieldErrorsOf(result.error));
 }

@@ -85,6 +85,30 @@ describe("dashboard", () => {
     expect((await getDashboard(db, hr, TODAY)).onLeaveCount).toBe(4);
   });
 
+  describe("vacation card", () => {
+    // beforeEach gives the employee no vacation type; each case adds one.
+    it("carries the balance while vacation is on", async () => {
+      await makeLeaveType({ code: "VACATION", nameTh: "ลาพักร้อน", daysPerYear: 6 });
+      const { vacation } = await getDashboard(db, employee, TODAY);
+      expect(vacation).toMatchObject({ code: "VACATION", active: true, remaining: "6.0" });
+    });
+
+    it("is still there when vacation is switched off and unused, saying so (not missing)", async () => {
+      await makeLeaveType({ code: "VACATION", nameTh: "ลาพักร้อน", daysPerYear: 6, active: false });
+      const { vacation } = await getDashboard(db, employee, TODAY);
+      expect(vacation).toMatchObject({ code: "VACATION", active: false });
+    });
+
+    it("is null only when there is no vacation type at all", async () => {
+      expect((await getDashboard(db, employee, TODAY)).vacation).toBeNull();
+    });
+
+    it("is null for an account without an employee record", async () => {
+      await makeLeaveType({ code: "VACATION", nameTh: "ลาพักร้อน", active: false });
+      expect((await getDashboard(db, { ...employee, employeeId: null }, TODAY)).vacation).toBeNull();
+    });
+  });
+
   it("does not guess a payday for a year without settings", async () => {
     expect((await getDashboard(db, hr, day("2027-01-05"))).nextPayday).toBeNull();
   });

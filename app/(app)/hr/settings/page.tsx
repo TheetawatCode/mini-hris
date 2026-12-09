@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { Figure, LeaveDays } from "@/components/figure";
 import { formatDate } from "@/components/format";
-import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
+import { PayrollStatusBadge, SettingStatusBadge } from "@/components/status-badge";
 import { buttonSecondary, card, control } from "@/components/ui";
 import { requirePageRole } from "@/server/auth/page";
 import { businessToday } from "@/server/clock";
@@ -16,28 +17,6 @@ const cell = "px-(--space-4) py-(--space-3)";
 const head = `${cell} font-medium`;
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 const weekday = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", { timeZone: "UTC", weekday: "long" });
-
-function ActiveBadge({ active }: { active: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-(--space-1) whitespace-nowrap rounded-pill px-(--space-2) text-caption ${
-        active ? "bg-success-tint text-success" : "bg-surface text-ink-muted"
-      }`}
-    >
-      <Icon name={active ? "check" : "ended"} className="size-3.5" />
-      {active ? "ใช้งาน" : "ปิดใช้งาน"}
-    </span>
-  );
-}
-
-function ClosedBadge() {
-  return (
-    <span className="inline-flex items-center gap-(--space-1) whitespace-nowrap rounded-pill bg-surface px-(--space-2) text-caption text-ink-muted">
-      <Icon name="lock" className="size-3.5" />
-      ปิดรอบแล้ว
-    </span>
-  );
-}
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const actor = await requirePageRole("HR");
@@ -88,14 +67,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                         {type.code} · ใบลา {type.requestCount} ใบ
                       </span>
                     </td>
-                    <td className={`${cell} text-right font-mono`}>{type.paid ? `${type.daysPerYear} วัน` : "ไม่จำกัด"}</td>
+                    <td className={`${cell} text-right`}>{type.paid ? <LeaveDays days={type.daysPerYear} /> : "ไม่จำกัด"}</td>
                     <td className={cell}>{type.paid ? "รับค่าจ้าง" : "ไม่รับค่าจ้าง"}</td>
-                    <td className={`${cell} text-right font-mono`}>{type.minServiceMonths} เดือน</td>
-                    <td className={`${cell} text-right font-mono`}>
-                      {type.requiresAttachmentAfterDays === null ? "—" : `${type.requiresAttachmentAfterDays} วัน`}
+                    <td className={`${cell} text-right`}>
+                      <Figure value={type.minServiceMonths} unit="เดือน" />
+                    </td>
+                    <td className={`${cell} text-right`}>
+                      {type.requiresAttachmentAfterDays === null ? "—" : <LeaveDays days={type.requiresAttachmentAfterDays} />}
                     </td>
                     <td className={cell}>
-                      <ActiveBadge active={type.active} />
+                      <SettingStatusBadge active={type.active} />
                     </td>
                     <td className={cell}>
                       <LeaveTypeActions type={type} />
@@ -167,7 +148,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       <td className={cell}>{holiday.nameTh}</td>
                       <td className={`${cell} text-right`}>
                         {holiday.locked ? (
-                          <ClosedBadge />
+                          <PayrollStatusBadge status="LOCKED" />
                         ) : (
                           <HolidayActions holiday={{ id: holiday.id, date: iso(holiday.date), nameTh: holiday.nameTh, label }} />
                         )}

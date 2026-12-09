@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { actionLabel, describeChanges } from "@/components/audit-format";
+import { DateInput } from "@/components/date-input";
 import { formatDate, formatPeriod } from "@/components/format";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
@@ -69,7 +70,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         method="get"
         role="search"
         aria-label="กรองประวัติรายการ"
-        className={`${card} grid gap-(--space-3) sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-start`}
+        className={`${card} grid gap-(--space-3) sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1.5fr_1.5fr]`}
       >
         <label className={label}>
           ประเภทการกระทำ
@@ -93,17 +94,15 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             ))}
           </select>
         </label>
-        <label className={label}>
-          ตั้งแต่วันที่
-          <input type="date" name="from" defaultValue={text.from} className={control} />
-          <span className="block text-caption text-ink-muted">{parseIsoDay(text.from) ? formatDate(parseIsoDay(text.from)!) : "ไม่จำกัด"}</span>
-        </label>
-        <label className={label}>
-          ถึงวันที่
-          <input type="date" name="to" defaultValue={text.to} className={control} />
-          <span className="block text-caption text-ink-muted">{parseIsoDay(text.to) ? formatDate(parseIsoDay(text.to)!) : "ไม่จำกัด"}</span>
-        </label>
-        <button type="submit" className={`${buttonSecondary} lg:mt-[22px]`}>
+        <div className={label}>
+          <label htmlFor="audit-from">ตั้งแต่วันที่</label>
+          <DateInput id="audit-from" name="from" defaultValue={text.from} />
+        </div>
+        <div className={label}>
+          <label htmlFor="audit-to">ถึงวันที่</label>
+          <DateInput id="audit-to" name="to" defaultValue={text.to} />
+        </div>
+        <button type="submit" className={`${buttonSecondary} sm:col-span-2 sm:justify-self-start xl:col-span-4`}>
           <Icon name="search" className="size-4" />
           กรอง
         </button>

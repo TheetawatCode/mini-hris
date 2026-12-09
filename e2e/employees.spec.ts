@@ -1,6 +1,6 @@
 /** HR manages employees: search, filter, field errors, edit, salary history, soft delete. */
 import { expect, test } from "@playwright/test";
-import { checkA11y, demoLogin } from "./helpers";
+import { checkA11y, demoLogin, fillDate } from "./helpers";
 
 test.beforeEach(({ page }) => demoLogin(page, "HR"));
 
@@ -43,7 +43,7 @@ test("field errors keep what was typed; edit, add salary, end employment", async
   await form.getByLabel("นามสกุล").fill("สมมติ");
   await form.getByLabel("อีเมล").fill("thotlong.s@example.com");
   await form.getByLabel("ตำแหน่ง").fill("พนักงานขาย");
-  await form.getByLabel("วันเริ่มงาน").fill("2026-12-01");
+  await fillDate(form, "วันเริ่มงาน", "2026-12-01");
   await form.getByLabel(/เงินเดือนฐาน/).fill("20,000");
   await form.getByRole("button", { name: "บันทึก" }).click();
   await expect(form.getByText("รหัสพนักงานนี้ถูกใช้แล้ว")).toBeVisible();
@@ -61,7 +61,7 @@ test("field errors keep what was typed; edit, add salary, end employment", async
   await expect(form.getByLabel("ตำแหน่ง")).toHaveValue("หัวหน้าทีมขาย");
 
   const salary = page.getByRole("form", { name: "เพิ่มรายการเงินเดือน" });
-  await salary.getByLabel("วันที่มีผล").fill("2026-12-08");
+  await fillDate(salary, "วันที่มีผล", "2026-12-08");
   await salary.getByLabel(/เงินเดือนใหม่/).fill("22500.50");
   await salary.getByRole("button", { name: "เพิ่มรายการ" }).click();
   await expect(page.getByRole("cell", { name: "฿ 22,500.50" })).toBeVisible();
@@ -71,7 +71,7 @@ test("field errors keep what was typed; edit, add salary, end employment", async
   await page.getByRole("button", { name: "บันทึกการพ้นสภาพ" }).click();
   const dialog = page.getByRole("dialog");
   await checkA11y(page);
-  await dialog.getByLabel("วันสุดท้ายของการทำงาน").fill("2026-12-14");
+  await fillDate(dialog, "วันสุดท้ายของการทำงาน", "2026-12-14");
   await dialog.getByRole("button", { name: "ยืนยัน" }).click();
   await expect(page.getByText("พ้นสภาพแล้ว", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "บันทึกการพ้นสภาพ" })).toHaveCount(0);

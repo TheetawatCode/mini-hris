@@ -1,7 +1,7 @@
 "use client";
 
-import { startTransition, useEffect, useId, useRef, useState } from "react";
-import { formatIsoDateLong } from "./format";
+import { startTransition, useEffect, useId, useRef } from "react";
+import { DateInput } from "./date-input";
 import { Icon } from "./icons";
 import { control } from "./ui";
 
@@ -87,19 +87,17 @@ export function Field({ label, name, error, hint, children }: FieldProps) {
   );
 }
 
-/** A date input with the Buddhist Era reading of the chosen day underneath. */
+/** A date field that reads and writes in the Buddhist Era (DatePicker); the submitted value is ISO. */
 export function DateField({
   label,
   name,
   error,
   defaultValue = "",
 }: Pick<FieldProps, "label" | "name" | "error"> & { defaultValue?: string }) {
-  const [value, setValue] = useState(defaultValue);
-  const thai = formatIsoDateLong(value);
   return (
-    <Field label={label} name={name} error={error} hint={thai || "ยังไม่ได้เลือกวันที่"}>
-      {(props) => (
-        <input {...props} type="date" defaultValue={defaultValue} onChange={(event) => setValue(event.target.value)} />
+    <Field label={label} name={name} error={error}>
+      {({ id, name: fieldName, "aria-invalid": invalid, "aria-describedby": describedBy }) => (
+        <DateInput id={id} name={fieldName} aria-invalid={invalid} aria-describedby={describedBy} defaultValue={defaultValue} />
       )}
     </Field>
   );
