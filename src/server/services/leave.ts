@@ -38,6 +38,7 @@ import { Prisma, type PrismaClient } from "@/server/db/generated/client";
 import { parseInput } from "./employee-schema";
 import { NotFoundError, ValidationError } from "./errors";
 import { approveSchema, leaveFormSchema, rejectSchema } from "./leave-schema";
+import { lockHolidaysShared } from "./locks";
 
 type Tx = Prisma.TransactionClient;
 type Db = PrismaClient | Tx;
@@ -45,6 +46,7 @@ type Db = PrismaClient | Tx;
 export const LEAVE_LOCKED = "เดือนนี้ปิดรอบเงินเดือนแล้ว ใบลาในช่วงนี้เปลี่ยนแปลงไม่ได้";
 export const CANCEL_TOO_LATE = "ยกเลิกได้เฉพาะก่อนวันเริ่มลา";
 export const ATTACHMENT_TYPES = "รองรับเฉพาะไฟล์ PDF, JPG หรือ PNG";
+export const TYPE_INACTIVE = "ประเภทการลานี้ปิดใช้งานแล้ว กรุณาเลือกประเภทอื่น";
 
 /** A file from the form. The name is only for display; the type is decided from `bytes`. */
 export type AttachmentUpload = { fileName: string; bytes: Uint8Array };
@@ -218,6 +220,8 @@ async function writeLeave(
   const span: LeaveSpan = { start: form.startDate, end: form.endDate, startHalf: form.startHalf, endHalf: form.endHalf };
 
   return db.$transaction(async (tx) => {
+    // A holiday being added or removed right now is waited for, so the day count below is current.
+    await lockHolidaysShared(tx);
     // One writer per employee at a time: two submits cannot both pass the balance check.
     await tx.$queryRaw`SELECT "id" FROM "Employee" WHERE "id" = ${employeeId} FOR UPDATE`;
 
@@ -230,6 +234,8 @@ async function writeLeave(
     }
 
     // One query at a time: a transaction is a single connection.
+    // FOR SHARE: a settings change to this type (paid, entitlement, active) waits for this request, or it for that.
+    await tx.$queryRaw`SELECT "id" FROM "LeaveType" WHERE "id" = ${form.leaveTypeId} FOR SHARE`;
     const type = await tx.leaveType.findUnique({ where: { id: form.leaveTypeId } });
     const employee = await tx.employee.findUniqueOrThrow({
       where: { id: employeeId },
@@ -237,6 +243,7 @@ async function writeLeave(
     });
     const holidays = await loadHolidays(tx);
     if (!type) throw new ValidationError({ leaveTypeId: "ไม่พบประเภทการลาที่เลือก" });
+    if (!type.active) throw new ValidationError({ leaveTypeId: TYPE_INACTIVE });
 
     const count = rule(() => validateSpan(span, holidays));
     if (span.start < employee.startDate) {
@@ -388,6 +395,8 @@ export type BalanceRow = {
   code: string;
   nameTh: string;
   paid: boolean;
+  /** Inactive types take no new requests; their balance is still shown while days are used. */
+  active: boolean;
   /** Set while the employee has not yet served `minServiceMonths`: show this instead of a balance. */
   eligibleFrom: Date | null;
   entitlementDays: number;
@@ -415,6 +424,7 @@ async function balancesFor(db: Db, employeeId: string, year: number, today: Date
       code: type.code,
       nameTh: type.nameTh,
       paid: type.paid,
+      active: type.active,
       eligibleFrom: today < from ? from : null,
       entitlementDays: type.daysPerYear,
       used: halvesToDays(type.daysPerYear * 2 - left),
@@ -427,7 +437,7 @@ async function balancesFor(db: Db, employeeId: string, year: number, today: Date
 export async function listMyLeave(db: PrismaClient, actor: Actor, today: Date) {
   const employeeId = actor.employeeId;
   assertAllowed(employeeId !== null && canManageOwnLeave(actor, employeeId));
-  const [rows, through, balances] = await Promise.all([
+  const [rows, through, balances, holidays] = await Promise.all([
     db.leaveRequest.findMany({
       where: { employeeId },
       orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
@@ -439,6 +449,7 @@ export async function listMyLeave(db: PrismaClient, actor: Actor, today: Date) {
     }),
     loadLockedThrough(db),
     balancesFor(db, employeeId, today.getUTCFullYear(), today),
+    loadHolidays(db),
   ]);
   const requests = rows.map((row) => {
     const locked = isInLockedPeriod(spanOf(row), through);
@@ -449,7 +460,9 @@ export async function listMyLeave(db: PrismaClient, actor: Actor, today: Date) {
       endDate: row.endDate,
       startHalf: row.startHalf,
       endHalf: row.endHalf,
-      workingDays: row.workingDays.toString(),
+      // A draft holds no days and is recounted when saved or submitted; show today's count, so a holiday
+      // added since it was saved is reflected. Submitted requests keep the count they were filed with.
+      workingDays: row.status === "DRAFT" ? halvesToDays(countLeave(spanOf(row), holidays).halves) : row.workingDays.toString(),
       reason: row.reason,
       status: row.status,
       approverName: row.approver?.name ?? null,
@@ -460,7 +473,11 @@ export async function listMyLeave(db: PrismaClient, actor: Actor, today: Date) {
       cancellable: !locked && canCancel(row.status, row.startDate, today),
     };
   });
-  return { requests, balances, year: today.getUTCFullYear() };
+  return {
+    requests,
+    balances: balances.filter((row) => row.active || row.used !== "0.0"),
+    year: today.getUTCFullYear(),
+  };
 }
 
 /** The draft to edit in /leave/new?id=…, or NotFound when it is not my draft. */
@@ -494,7 +511,9 @@ export async function getLeaveFormData(db: PrismaClient, actor: Actor, today: Da
   ]);
   const threshold = new Map(types.map((type) => [type.id, type.requiresAttachmentAfterDays]));
   return {
-    types: balances.map((row) => ({ ...row, requiresAttachmentAfterDays: threshold.get(row.leaveTypeId) ?? null })),
+    types: balances
+      .filter((row) => row.active)
+      .map((row) => ({ ...row, requiresAttachmentAfterDays: threshold.get(row.leaveTypeId) ?? null })),
   };
 }
 
@@ -533,6 +552,7 @@ export async function previewLeave(
     heldLeave(db, employeeId, excludeId ?? undefined),
   ]);
   if (!type) return empty;
+  if (!type.active) return { ...empty, problem: TYPE_INACTIVE };
 
   let halves: number;
   try {
