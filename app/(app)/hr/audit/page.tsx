@@ -5,6 +5,7 @@ import { formatDate, formatPeriod } from "@/components/format";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
 import { buttonSecondary, card, control, link } from "@/components/ui";
+import { injectFault } from "@/server/fault";
 import { requirePageRole } from "@/server/auth/page";
 import { parseIsoDay } from "@/server/clock";
 import { getDb } from "@/server/db/client";
@@ -39,6 +40,7 @@ function subjectText(subject: Subject): string {
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Search> }) {
   const actor = await requirePageRole("HR");
+  await injectFault("audit");
   const search = await searchParams;
   const one = (key: string) => (typeof search[key] === "string" ? search[key] : "");
   const text = { action: one("action"), actor: one("actor"), from: one("from"), to: one("to") };

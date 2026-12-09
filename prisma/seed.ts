@@ -17,6 +17,8 @@ import { loadActor } from "../src/server/auth/actor";
 import { hashPassword } from "../src/server/auth/credentials";
 import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
 import { PrismaClient } from "../src/server/db/generated/client";
+import { updateEmployee, addSalaryChange } from "../src/server/services/employees";
+import { approveLeave, rejectLeave, submitLeave } from "../src/server/services/leave";
 import { approveRun, calculateRun, createNextRun, lockPayrollRun } from "../src/server/services/payroll";
 import type { Role } from "../src/server/db/generated/enums";
 import { seedPassword } from "./reset-target";
@@ -204,6 +206,66 @@ export async function seedDatabase(db: PrismaClient, options: { password: string
   }
 
   await closePayroll(db);
+  await seedActivity(db, employeeIds, departmentIds);
+}
+
+/** `actorFor` below: the actor of an employee, as sign-in would load them. */
+async function actorOf(db: PrismaClient, code: string) {
+  const user = await db.user.findFirstOrThrow({ where: { employee: { code } }, select: { id: true } });
+  return (await loadActor(db, user.id, firstDayOf({ year: SEED_PAYROLL.year, month: 12 })))!;
+}
+
+/**
+ * Sample audit trail for /hr/audit, made by the same services the app uses (leave decisions, a salary
+ * change, a profile edit). Everything falls after the locked Jan–Nov period: December leave and a raise
+ * from 1 Jan 2570, so December payroll and the golden figures do not move. Audit times are real time
+ * (A7). Each step checks whether it already happened, so re-running the seed adds nothing.
+ */
+async function seedActivity(db: PrismaClient, employeeIds: Map<string, string>, departmentIds: Map<string, string>) {
+  const types = new Map((await db.leaveType.findMany()).map((type) => [type.code, type.id]));
+  const done = (employeeCode: string, date: string) =>
+    db.leaveRequest.findFirst({ where: { employeeId: employeeIds.get(employeeCode)!, startDate: day(date) }, select: { id: true } });
+
+  // Approved: EMP010 takes a personal day, approved by their manager EMP003.
+  if (!(await done("EMP010", "2026-12-17"))) {
+    const form = { leaveTypeId: types.get("PERSONAL")!, startDate: "2026-12-17", endDate: "2026-12-17", reason: "ธุระส่วนตัว" };
+    const request = await submitLeave(db, await actorOf(db, "EMP010"), form);
+    await approveLeave(db, await actorOf(db, "EMP003"), request.id);
+  }
+  // Rejected, with the reason the manager gave.
+  if (!(await done("EMP011", "2026-12-18"))) {
+    const form = { leaveTypeId: types.get("SICK")!, startDate: "2026-12-18", endDate: "2026-12-18", reason: "ไม่สบาย" };
+    const request = await submitLeave(db, await actorOf(db, "EMP011"), form);
+    await rejectLeave(db, await actorOf(db, "EMP003"), request.id, { note: "ไม่มีเอกสารประกอบ กรุณายื่นใหม่พร้อมใบรับรองแพทย์" });
+  }
+
+  const hr = await actorOf(db, SEED_HR.calculator);
+  const raise = { effectiveDate: day("2027-01-01"), employeeId: employeeIds.get("EMP014")! };
+  if (!(await db.salaryChange.findFirst({ where: raise, select: { id: true } }))) {
+    await addSalaryChange(db, hr, raise.employeeId, { effectiveDate: "2027-01-01", baseSalary: "30,000" });
+  }
+
+  // A profile edit. The upsert above puts the original position back on every seed run, so the edit is
+  // applied again silently when its audit row already exists.
+  const edited = PEOPLE.find((person) => person.code === "EMP013")!;
+  const position = `${edited.position}อาวุโส`;
+  const logged = await db.auditLog.findFirst({ where: { action: "employee.update", entityId: employeeIds.get("EMP013")! }, select: { id: true } });
+  if (logged) {
+    await db.employee.update({ where: { id: employeeIds.get("EMP013")! }, data: { position } });
+  } else {
+    await updateEmployee(db, hr, employeeIds.get("EMP013")!, {
+      code: edited.code,
+      firstNameTh: edited.firstNameTh,
+      lastNameTh: edited.lastNameTh,
+      email: edited.email,
+      departmentId: departmentIds.get(edited.department)!,
+      position,
+      role: edited.role,
+      managerId: employeeIds.get(edited.managerCode!)!,
+      startDate: edited.startDate,
+      // EMP013 is not enrolled in social security, so the box stays unticked.
+    }, firstDayOf({ year: SEED_PAYROLL.year, month: 12 }));
+  }
 }
 
 /** Last payroll month the seed closes (Nov 2569); December is left for the demo (E5). */

@@ -19,6 +19,6 @@ export default defineConfig({
     command: `pnpm start -p ${PORT}`,
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: false,
-    env: { DATABASE_URL: e2eDatabaseUrl(), DEMO_MODE: "true", DEMO_TODAY: "2026-12-15" },
+    env: { DATABASE_URL: e2eDatabaseUrl(), DEMO_MODE: "true", DEMO_TODAY: "2026-12-15", E2E_FAULTS: "true" },
   },
 });

@@ -1,4 +1,4 @@
-/** The audit log page (SPEC §3.5). The seed closes Jan–Nov 2569 through the service: 44 entries. */
+/** The audit log page (SPEC §3.5). The seed makes its entries through the services (payroll Jan–Nov, leave, salary, employee). */
 import { expect, test } from "@playwright/test";
 import { checkA11y, demoLogin } from "./helpers";
 
@@ -35,4 +35,20 @@ test("audit log: newest first, filtered, paged, with readable before/after", asy
   await filters.getByRole("button", { name: "กรอง" }).click();
   await expect(page.getByRole("heading", { name: "ไม่พบรายการตามเงื่อนไข" })).toBeVisible();
   await checkA11y(page);
+});
+
+test("audit log: the seed has an example of each kind of action", async ({ page }) => {
+  await demoLogin(page, "HR");
+  await page.goto("/hr/audit");
+  const options = await page.getByLabel("ประเภทการกระทำ").locator("option").allTextContents();
+  for (const name of ["อนุมัติใบลา", "ไม่อนุมัติใบลา", "ปรับเงินเดือนฐาน", "แก้ไขข้อมูลพนักงาน", "ยื่นใบลา", "สร้างรอบเงินเดือน", "คำนวณเงินเดือน", "อนุมัติรอบเงินเดือน", "ปิดรอบเงินเดือน"]) {
+    expect(options, name).toContain(name);
+  }
+  // Rejection keeps its reason, a salary change shows baht, an edit shows only what the form recorded.
+  await page.goto("/hr/audit?action=leave.reject");
+  await page.getByRole("button", { name: /^รายละเอียด/ }).click();
+  await expect(page.getByTestId("audit-changes").filter({ visible: true }).getByRole("row", { name: /หมายเหตุ/ })).toContainText("ไม่มีเอกสารประกอบ");
+  await page.goto("/hr/audit?action=salary.change");
+  await page.getByRole("button", { name: /^รายละเอียด/ }).click();
+  await expect(page.getByTestId("audit-changes").filter({ visible: true }).getByRole("row", { name: /เงินเดือนฐาน/ })).toContainText("฿ 30,000.00");
 });

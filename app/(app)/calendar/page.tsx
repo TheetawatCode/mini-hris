@@ -4,6 +4,7 @@ import { formatPeriod } from "@/components/format";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
 import { buttonSecondary } from "@/components/ui";
+import { injectFault } from "@/server/fault";
 import { requirePageUser } from "@/server/auth/page";
 import { businessToday } from "@/server/clock";
 import { getDb } from "@/server/db/client";
@@ -69,6 +70,7 @@ function Entries({ day }: { day: CalendarDay }) {
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const actor = await requirePageUser();
+  await injectFault("calendar");
   const today = businessToday();
   const { year, month } = readMonth((await searchParams).month, today);
   const days = await getTeamCalendar(getDb(), actor, { year, month });

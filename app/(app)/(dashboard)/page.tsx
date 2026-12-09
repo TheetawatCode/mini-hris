@@ -6,6 +6,7 @@ import { LeaveStatusBadge } from "@/components/status-badge";
 import { SummaryCard, SummaryStrip } from "@/components/summary-strip";
 import { card, link } from "@/components/ui";
 import { formatBaht } from "@/domain/money";
+import { injectFault } from "@/server/fault";
 import { requirePageUser } from "@/server/auth/page";
 import { businessToday } from "@/server/clock";
 import { getDb } from "@/server/db/client";
@@ -37,6 +38,7 @@ function Section({ id, title, more, children }: { id: string; title: string; mor
 
 export default async function DashboardPage() {
   const actor = await requirePageUser();
+  await injectFault("dashboard");
   const today = businessToday();
   const data = await getDashboard(getDb(), actor, today);
   const { approvals, vacation, myLeave, latestPayslip } = data;

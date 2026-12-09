@@ -106,13 +106,13 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     ]);
 
     expect(await db.employee.count()).toBe(15);
-    expect(await db.salaryChange.count()).toBe(16);
-    expect(await db.leaveRequest.count()).toBe(2);
+    expect(await db.salaryChange.count()).toBe(17);
+    expect(await db.leaveRequest.count()).toBe(4);
     expect(await db.auditLog.count({ where: { action: "TEST" } })).toBe(0);
-    // Only the seeded Jan–Nov runs, each with its four audit rows (create, calculate, approve, lock).
+    // Only the seeded Jan–Nov runs, each with its four audit rows (create, calculate, approve, lock), plus the 6 sample rows.
     expect(await db.payrollRun.count()).toBe(11);
     expect(await db.payrollRun.count({ where: { month: 12 } })).toBe(0);
-    expect(await db.auditLog.count()).toBe(44);
+    expect(await db.auditLog.count()).toBe(50);
   });
 
   it.each([undefined, "false"])("db:reset-demo refuses and keeps the data when DEMO_MODE=%s", async (mode) => {
@@ -146,8 +146,28 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     expect(await db.employee.count()).toBe(15);
     expect(await db.payrollRun.count({ where: { status: "LOCKED" } })).toBe(11);
     expect(await db.payslip.count()).toBe(payslips);
-    expect(await db.salaryChange.count()).toBe(16);
-    expect(await db.leaveRequest.count()).toBe(2);
+    expect(await db.salaryChange.count()).toBe(17);
+    expect(await db.leaveRequest.count()).toBe(4);
     expect(await db.holiday.count()).toBe(21);
+    expect(await db.auditLog.count()).toBe(50);
+    expect((await db.employee.findUniqueOrThrow({ where: { code: "EMP013" } })).position).toBe("นักออกแบบประสบการณ์ผู้ใช้อาวุโส");
+  });
+
+  it("makes sample audit rows through the services, clear of the locked months", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const sample = await db.auditLog.findMany({ where: { entity: { not: "PayrollRun" } } });
+    expect(sample.map((row) => row.action).toSorted()).toEqual([
+      "employee.update",
+      "leave.approve",
+      "leave.reject",
+      "leave.submit",
+      "leave.submit",
+      "salary.change",
+    ]);
+    // Nothing touches Jan–Nov 2569: leave in December, the raise from 1 Jan 2570.
+    const leave = await db.leaveRequest.findMany({ where: { id: { notIn: ["seed-leave-unpaid-march", "seed-leave-pending-december"] } } });
+    expect(leave.map((row) => row.startDate.toISOString().slice(0, 10)).toSorted()).toEqual(["2026-12-17", "2026-12-18"]);
+    expect(await db.salaryChange.count({ where: { effectiveDate: { gt: new Date("2026-12-31T00:00:00.000Z") } } })).toBe(1);
+    expect((await db.leaveRequest.findFirstOrThrow({ where: { status: "REJECTED" } })).decisionNote).toContain("ใบรับรองแพทย์");
   });
 });
