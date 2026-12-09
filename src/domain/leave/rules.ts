@@ -85,6 +85,38 @@ export function findOverlap(
   return null;
 }
 
+/**
+ * Would making `day` (ISO) a holiday, or no longer one, change the working days of `span`?
+ * True when the span covers `day` on a weekday; weekends are never working days either way.
+ */
+export function holidayChangeAffects(span: LeaveSpan, day: string, holidays: ReadonlySet<string>): boolean {
+  const without = new Set(holidays);
+  without.delete(day);
+  return leaveSlots(span, without).some((slot) => slot.day === day);
+}
+
+/**
+ * Years from `fromYear` on in which PENDING/APPROVED leave already exceeds `entitlementDays`, in
+ * ascending order. Used to refuse lowering a leave type's entitlement below what people hold.
+ */
+export function overdrawnYears(input: {
+  entitlementDays: number;
+  existing: readonly ExistingLeave[];
+  holidays: ReadonlySet<string>;
+  fromYear: number;
+}): number[] {
+  const years = new Set<number>();
+  for (const leave of input.existing) {
+    if (!HOLDS_DAYS.has(leave.status)) continue;
+    for (const year of countLeave(leave.span, input.holidays).byYear.keys()) {
+      if (year >= input.fromYear) years.add(year);
+    }
+  }
+  return [...years]
+    .toSorted((a, b) => a - b)
+    .filter((year) => remainingHalves({ ...input, year }) < 0);
+}
+
 /** The first day an employee may take this leave type (start date + minimum service). */
 export function eligibleFrom(employeeStart: Date, minServiceMonths: number): Date {
   return addMonthsClamped(employeeStart, minServiceMonths);
