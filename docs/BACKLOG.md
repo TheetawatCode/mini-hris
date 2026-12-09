@@ -19,6 +19,7 @@
 | M7b | ตรวจวันหยุดราชการพิเศษปี 2569 ที่ ครม. อาจประกาศเพิ่ม แล้วเพิ่มใน seed ถ้ายืนยันได้ | seed M1 ใส่เฉพาะวันหยุดที่ยืนยันแล้ว เพราะข่าวเรื่องวันหยุดพิเศษยังขัดกัน; HR เพิ่มเองได้ใน `/hr/settings` |
 | M7b | cron reset-demo ทุกคืน (บังคับ `SEED_USER_PASSWORD`) | แผน M7 |
 | M7b | อัปเกรด `pnpm/action-setup` | แผน M7 |
+| M7b | dev-only React warning: conditional use() บนหน้าสลิป reproduce ไม่ได้แน่นอน (`/payslips/[id]`, "This library called use() to suspend in a previous render but did not call use() when it finished"). ไม่เจอ `use()` ในโค้ดเรา และหน้านี้ await ทุกครั้งเหมือนกัน; ต้นทางน่าจะอยู่ใน Next/React. เวอร์ชันที่ใช้: Next 16.5.0, React/ReactDOM 19.3.1, next-auth 5.0.0-beta.32. ยังไม่ได้เช็กว่ามีเวอร์ชันใหม่ที่แก้แล้วหรือไม่ และไม่อัปเกรดใน PR #15 | ตรวจด้วยตาก่อน merge PR #15 |
 | M7c | Lighthouse | แผน M7 |
 | M7c | README | แผน M7 |
 | M7c | ภาพหน้าจอ README: แดชบอร์ด, ยื่นใบลา, อนุมัติ, รอบเงินเดือน, สลิป | TEST_PLAN §6 |

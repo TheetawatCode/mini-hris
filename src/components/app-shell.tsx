@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Role } from "@/server/db/generated/enums";
 import { Icon } from "./icons";
-import { currentHref, navigationFor, pageTitle } from "./navigation";
+import { currentHref, navigationFor, pageTitle, showsPageDemoNote } from "./navigation";
 
 const ROLE_LABEL: Record<Role, string> = { EMPLOYEE: "พนักงาน", MANAGER: "หัวหน้า", HR: "HR" };
 
@@ -238,9 +238,11 @@ export function AppShell({ name, role, logout, demoDate, children }: Props) {
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-(--content-max) p-(--space-4) md:p-(--space-6) print:max-w-none print:p-0">
           {children}
-          <p className="mt-(--space-8) text-body-sm text-ink-muted print:hidden">
-            ระบบสาธิต ใช้ข้อมูลสมมติ ไม่ใช่คำแนะนำทางภาษีหรือกฎหมาย
-          </p>
+          {showsPageDemoNote(pathname) && (
+            <p className="mt-(--space-8) text-body-sm text-ink-muted print:hidden">
+              ระบบสาธิต ใช้ข้อมูลสมมติ ไม่ใช่คำแนะนำทางภาษีหรือกฎหมาย
+            </p>
+          )}
         </main>
       </div>
     </div>

@@ -66,3 +66,11 @@ export function currentHref(items: NavItem[], pathname: string): string | null {
   );
   return matches.sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
 }
+
+/**
+ * The demo note under every page. Not on a payslip: the payslip carries its own note inside the
+ * sheet (so it prints), and a second one below the page would say the same thing twice.
+ */
+export function showsPageDemoNote(pathname: string): boolean {
+  return !/^\/payslips\/[^/]+\/?$/.test(pathname);
+}

@@ -9,6 +9,13 @@ import { checkA11y, demoLogin } from "./helpers";
 // A4 at 96 dpi with the 12 mm page margins of app/globals.css.
 const A4_CONTENT = { width: Math.floor(((210 - 24) / 25.4) * 96), height: Math.floor(((297 - 24) / 25.4) * 96) };
 
+const lineCount = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length;
+  });
+
 /** True when the element's text sits on a single line (one client rect for its text). */
 const onOneLine = (locator: Locator) =>
   locator.evaluate((element) => {
@@ -38,7 +45,11 @@ test("E6: payslip on screen and in print preview", async ({ page }) => {
 
   // The print note sits under the button on screen, and the YTD labels never break.
   const note = page.getByTestId("print-note");
-  await expect(note).toContainText("Headers and footers");
+  await expect(note).toContainText("ส่วนหัวและส่วนท้าย (Headers and footers)");
+  await expect(note).toContainText("การตั้งค่าเพิ่มเติม");
+  expect(await lineCount(note), "at most two lines at 1280px").toBeLessThanOrEqual(2);
+  // One demo note on the page: the one inside the sheet, which is also what prints.
+  await expect(page.getByText("ระบบสาธิต ใช้ข้อมูลสมมติ ไม่ใช่คำแนะนำทางภาษีหรือกฎหมาย")).toHaveCount(1);
   await expect(slip.getByTestId("payslip-ytd-sso")).toBeVisible();
   expect(await onOneLine(slip.getByText("ประกันสังคมสะสม", { exact: true }))).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
