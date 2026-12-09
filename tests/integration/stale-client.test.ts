@@ -8,6 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PrismaClient } from "@/server/db/generated/client";
@@ -33,7 +34,11 @@ beforeAll(async () => {
   mkdirSync(DIR, { recursive: true });
   writeFileSync(join(DIR, "schema.prisma"), withoutActive);
   execFileSync("pnpm", ["exec", "prisma", "generate", "--schema", join(DIR, "schema.prisma")], { stdio: "pipe" });
-  const { PrismaClient: StaleClient } = await import("./.stale-client/generated/client");
+  // Not a literal path: the folder exists only once generated, so typecheck on a clean checkout must not resolve it.
+  const url = pathToFileURL(join(DIR, "generated", "client.ts")).href;
+  const { PrismaClient: StaleClient } = (await import(/* @vite-ignore */ url)) as {
+    PrismaClient: new (options: { adapter: PrismaPg }) => unknown;
+  };
   // A different generation of the same client: the services accept it at runtime, as the dev server did.
   stale = new StaleClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) }) as unknown as PrismaClient;
 }, 120_000);
