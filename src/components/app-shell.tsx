@@ -46,25 +46,16 @@ function Nav({ role, pathname, collapsible, onNavigate }: NavProps) {
               const current = item.href === active;
               return (
                 <li key={item.href}>
-                  {item.ready ? (
-                    <Link
-                      href={item.href}
-                      onClick={onNavigate}
-                      title={item.label}
-                      aria-current={current ? "page" : undefined}
-                      className={`${row} ${current ? "bg-navy-raised font-medium text-on-navy" : "text-on-navy-muted hover:bg-navy-raised hover:text-on-navy"}`}
-                    >
-                      <Icon name={item.icon} />
-                      <span className={label}>{item.label}</span>
-                    </Link>
-                  ) : (
-                    <span aria-disabled="true" title={`${item.label} (เร็ว ๆ นี้)`} className={`${row} text-on-navy-muted opacity-70`}>
-                      <Icon name={item.icon} />
-                      <span className={label}>
-                        {item.label} <span className="text-caption">· เร็ว ๆ นี้</span>
-                      </span>
-                    </span>
-                  )}
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    title={item.label}
+                    aria-current={current ? "page" : undefined}
+                    className={`${row} ${current ? "bg-navy-raised font-medium text-on-navy" : "text-on-navy-muted hover:bg-navy-raised hover:text-on-navy"}`}
+                  >
+                    <Icon name={item.icon} />
+                    <span className={label}>{item.label}</span>
+                  </Link>
                 </li>
               );
             })}

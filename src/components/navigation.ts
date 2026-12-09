@@ -7,8 +7,6 @@ export type NavItem = {
   icon: IconName;
   /** Omitted: every role. */
   roles?: Role[];
-  /** The page exists. Items without it are shown as "coming soon" and are not links. */
-  ready?: boolean;
 };
 
 /** Menu only. Pages and services check permissions themselves (CLAUDE.md rule 3). */
@@ -16,21 +14,21 @@ const SECTIONS: { title: string; roles?: Role[]; items: NavItem[] }[] = [
   {
     title: "เมนูพนักงาน",
     items: [
-      { href: "/", label: "หน้าแรก", icon: "home", ready: true },
-      { href: "/leave", label: "ใบลาของฉัน", icon: "leave", ready: true },
-      { href: "/leave/approvals", label: "อนุมัติใบลา", icon: "approve", roles: ["MANAGER", "HR"], ready: true },
-      { href: "/calendar", label: "ปฏิทินทีม", icon: "calendar", ready: true },
-      { href: "/payslips", label: "สลิปเงินเดือน", icon: "payslip", ready: true },
+      { href: "/", label: "หน้าแรก", icon: "home" },
+      { href: "/leave", label: "ใบลาของฉัน", icon: "leave" },
+      { href: "/leave/approvals", label: "อนุมัติใบลา", icon: "approve", roles: ["MANAGER", "HR"] },
+      { href: "/calendar", label: "ปฏิทินทีม", icon: "calendar" },
+      { href: "/payslips", label: "สลิปเงินเดือน", icon: "payslip" },
     ],
   },
   {
     title: "HR",
     roles: ["HR"],
     items: [
-      { href: "/hr/employees", label: "พนักงาน", icon: "employees", ready: true },
-      { href: "/hr/payroll", label: "รอบเงินเดือน", icon: "payroll", ready: true },
+      { href: "/hr/employees", label: "พนักงาน", icon: "employees" },
+      { href: "/hr/payroll", label: "รอบเงินเดือน", icon: "payroll" },
       { href: "/hr/settings", label: "ตั้งค่า", icon: "settings" },
-      { href: "/hr/audit", label: "ประวัติรายการ", icon: "audit", ready: true },
+      { href: "/hr/audit", label: "ประวัติรายการ", icon: "audit" },
     ],
   },
 ];
@@ -57,6 +55,7 @@ export function pageTitle(pathname: string): string {
   if (pathname.startsWith("/hr/payroll/")) return "รายละเอียดรอบเงินเดือน";
   if (pathname === "/calendar") return "ปฏิทินทีม";
   if (pathname === "/hr/audit") return "ประวัติรายการ";
+  if (pathname === "/hr/settings") return "ตั้งค่า";
   return "Mini HRIS";
 }
 

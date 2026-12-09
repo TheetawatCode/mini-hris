@@ -31,6 +31,8 @@ function subjectText(subject: Subject): string {
   if (!subject) return "—";
   if (subject.kind === "run") return `รอบ ${formatPeriod(subject.year, subject.month)}`;
   if (subject.kind === "person") return subject.name ?? "—";
+  if (subject.kind === "label") return subject.text ?? "—";
+  if (subject.kind === "holiday") return `${subject.name} · ${formatDate(subject.date)}`;
   const dates =
     subject.start.getTime() === subject.end.getTime()
       ? formatDate(subject.start)

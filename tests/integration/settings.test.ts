@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Actor } from "@/server/auth/actor";
 import { ForbiddenError } from "@/server/auth/errors";
+import { listAuditLog } from "@/server/services/audit";
 import { ValidationError } from "@/server/services/errors";
 import { TYPE_INACTIVE, approveLeave, listMyLeave, previewLeave, saveLeaveDraft, submitLeave } from "@/server/services/leave";
 import {
@@ -389,6 +390,23 @@ describe("holidays", () => {
     expect((await previewLeave(db, member.actor, leave)).workingDays).toBe("5.0");
     await createHoliday(db, hr.actor, { date: "2027-01-06", nameTh: "วันหยุดพิเศษ" });
     expect((await previewLeave(db, member.actor, leave)).workingDays).toBe("4.0");
+  });
+
+  it("the audit log names the leave type and the holiday, even after they are deleted", async () => {
+    const spare = await makeLeaveType({ code: "SPARE", nameTh: "ลาสำรอง" });
+    await deleteLeaveType(db, hr.actor, spare.id);
+    await setLeaveTypeActive(db, hr.actor, vacation.id, false);
+    const { id } = await createHoliday(db, hr.actor, { date: "2027-01-06", nameTh: "วันหยุดพิเศษ" });
+    await deleteHoliday(db, hr.actor, id);
+    const { entries } = await listAuditLog(db, hr.actor, {});
+    expect(entries.map((entry) => [entry.action, entry.subject])).toEqual(
+      expect.arrayContaining([
+        ["leaveType.delete", { kind: "label", text: "ลาสำรอง" }],
+        ["leaveType.deactivate", { kind: "label", text: "ลาพักร้อน" }],
+        ["holiday.create", { kind: "holiday", name: "วันหยุดพิเศษ", date: day("2027-01-06") }],
+        ["holiday.delete", { kind: "holiday", name: "วันหยุดพิเศษ", date: day("2027-01-06") }],
+      ]),
+    );
   });
 
   it("an audit failure rolls the holiday back", async () => {

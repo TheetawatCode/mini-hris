@@ -106,19 +106,36 @@ export function DateField({
 }
 
 /** Result of the whole form. The live region stays mounted so screen readers announce changes. */
-export function FormMessage({ status, message }: { status: "idle" | "saved" | "error"; message: string | null }) {
+export function FormMessage({
+  status,
+  message,
+  details = [],
+}: {
+  status: "idle" | "saved" | "error";
+  message: string | null;
+  details?: string[];
+}) {
   const saved = status === "saved";
   return (
     <div aria-live="polite">
       {message && (
-        <p
-          className={`flex items-center gap-(--space-2) rounded-sm px-(--space-3) py-(--space-2) text-body-sm ${
+        <div
+          className={`rounded-sm px-(--space-3) py-(--space-2) text-body-sm ${
             saved ? "bg-success-tint text-success" : "bg-danger-tint text-danger"
           }`}
         >
-          <Icon name={saved ? "check" : "alert"} className="size-4" />
-          {message}
-        </p>
+          <p className="flex items-center gap-(--space-2)">
+            <Icon name={saved ? "check" : "alert"} className="size-4 shrink-0" />
+            {message}
+          </p>
+          {details.length > 0 && (
+            <ul className="mt-(--space-1) list-disc space-y-(--space-1) pl-(--space-8) text-ink">
+              {details.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );

@@ -131,7 +131,7 @@ async function readClosedThrough(db: Db): Promise<Date | null> {
 /** /hr/settings: every leave type, and the holidays of `year` (Gregorian), with what may be changed. */
 export async function getSettings(db: PrismaClient, actor: Actor, year: number) {
   assertAllowed(canManageSettings(actor));
-  const [types, holidays, through, years] = await Promise.all([
+  const [types, holidays, through, years, holidayCount] = await Promise.all([
     db.leaveType.findMany({ orderBy: { code: "asc" }, include: { _count: { select: { leaveRequests: true } } } }),
     db.holiday.findMany({
       where: { date: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } },
@@ -139,6 +139,7 @@ export async function getSettings(db: PrismaClient, actor: Actor, year: number) 
     }),
     readClosedThrough(db),
     db.$queryRaw<{ year: number }[]>`SELECT DISTINCT EXTRACT(YEAR FROM "date")::int AS "year" FROM "Holiday"`,
+    db.holiday.count(),
   ]);
   const order = ["VACATION", "SICK", "PERSONAL", "UNPAID"];
   types.sort((a, b) => (order.indexOf(a.code) + 1 || 99) - (order.indexOf(b.code) + 1 || 99));
@@ -147,6 +148,7 @@ export async function getSettings(db: PrismaClient, actor: Actor, year: number) 
     holidays: holidays.map((row) => ({ ...row, locked: through !== null && row.date <= through })),
     closedThrough: through,
     holidayYears: years.map((row) => row.year),
+    holidayCount,
   };
 }
 
