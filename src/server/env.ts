@@ -11,13 +11,13 @@ const EXAMPLE = 'DEMO_TODAY="2026-12-15"';
 type Env = Record<string, string | undefined>;
 
 /**
- * E2E_FAULTS=true lets a cookie break pages on purpose (src/server/fault.ts). Never on a deployed
- * server: NODE_ENV=production or any VERCEL_ENV. Returns the reason, or null when the setting is fine.
- * (e2e runs `next start` with NODE_ENV=test, see playwright.config.ts.)
+ * E2E_FAULTS=true lets a cookie break pages on purpose (src/server/fault.ts). Never on Vercel: any
+ * VERCEL_ENV (production, preview, development) or VERCEL=1. Returns the reason, or null when fine.
+ * NODE_ENV is not checked: e2e runs the production build with `next start`.
  */
 export function e2eFaultsRefusal(env: Env): string | null {
   if (env.E2E_FAULTS !== "true") return null;
-  const where = env.NODE_ENV === "production" ? "NODE_ENV=production" : env.VERCEL_ENV?.trim() ? `VERCEL_ENV=${env.VERCEL_ENV.trim()}` : null;
+  const where = env.VERCEL_ENV?.trim() ? `VERCEL_ENV=${env.VERCEL_ENV.trim()}` : env.VERCEL === "1" ? "VERCEL=1" : null;
   return where
     ? `E2E_FAULTS=true ใช้ร่วมกับ ${where} ไม่ได้ เพราะเปิดให้ cookie ทำให้หน้าเว็บพังได้ ให้ลบ E2E_FAULTS ออกจาก environment (ใช้เฉพาะตอนรัน e2e)`
     : null;
@@ -30,8 +30,8 @@ const envSchema = z
     // Direct connection for migrations only (prisma/migration-url.ts). Absent locally and in CI.
     DATABASE_URL_UNPOOLED: z.string().optional(),
     E2E_FAULTS: z.string().optional(),
-    NODE_ENV: z.string().optional(),
     VERCEL_ENV: z.string().optional(),
+    VERCEL: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     const refusal = e2eFaultsRefusal(env);

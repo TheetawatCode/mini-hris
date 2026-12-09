@@ -8,8 +8,8 @@ vi.mock("next/headers", () => ({
 const { injectFault } = await import("@/server/fault");
 
 describe("injectFault", () => {
-  it("refuses again at the point of use in production, whatever the cookie says", async () => {
-    for (const env of [{ NODE_ENV: "production" }, { VERCEL_ENV: "preview" }]) {
+  it("refuses again at the point of use on Vercel, whatever the cookie says", async () => {
+    for (const env of [{ VERCEL_ENV: "production" }, { VERCEL_ENV: "preview" }, { VERCEL: "1" }]) {
       cookie.value = undefined;
       await expect(injectFault("calendar", { E2E_FAULTS: "true", ...env })).rejects.toThrow(/E2E_FAULTS=true ใช้ร่วมกับ/);
     }
@@ -17,12 +17,13 @@ describe("injectFault", () => {
 
   it("does nothing without E2E_FAULTS, even with the cookie", async () => {
     cookie.value = "calendar";
-    await expect(injectFault("calendar", { NODE_ENV: "production" })).resolves.toBeUndefined();
+    await expect(injectFault("calendar", { VERCEL: "1", VERCEL_ENV: "production" })).resolves.toBeUndefined();
     await expect(injectFault("calendar", { E2E_FAULTS: "false" })).resolves.toBeUndefined();
   });
 
   it("fails only the page the cookie names, when allowed", async () => {
-    const env = { E2E_FAULTS: "true", NODE_ENV: "test" };
+    // NODE_ENV does not matter: e2e runs the production build.
+    const env = { E2E_FAULTS: "true", NODE_ENV: "production" };
     cookie.value = "calendar";
     await expect(injectFault("calendar", env)).rejects.toThrow("E2E injected fault: calendar");
     await expect(injectFault("audit", env)).resolves.toBeUndefined();

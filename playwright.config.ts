@@ -14,12 +14,11 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: `http://localhost:${PORT}`, locale: "th-TH", timezoneId: "Asia/Bangkok", trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  // Needs `pnpm build` first. NODE_ENV=test because E2E_FAULTS is refused under NODE_ENV=production
-  // (src/server/env.ts); the build itself is already the production build.
+  // Needs `pnpm build` first. E2E_FAULTS is refused on Vercel (src/server/env.ts), never set there.
   webServer: {
     command: `pnpm start -p ${PORT}`,
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: false,
-    env: { DATABASE_URL: e2eDatabaseUrl(), DEMO_MODE: "true", DEMO_TODAY: "2026-12-15", E2E_FAULTS: "true", NODE_ENV: "test" },
+    env: { DATABASE_URL: e2eDatabaseUrl(), DEMO_MODE: "true", DEMO_TODAY: "2026-12-15", E2E_FAULTS: "true" },
   },
 });
