@@ -135,6 +135,19 @@ test("switching vacation off: the settings badge changes, the dashboard card say
   await expect(row.getByText("ปิดใช้งาน", { exact: true }).first()).toBeVisible();
   await checkA11y(page);
 
+  // One row now reads "เปิดใช้งาน" and the others "ปิดใช้งาน"; the buttons still line up in every row.
+  for (const name of [/^แก้ไข/, /^(เปิด|ปิด)ใช้งาน/]) {
+    const boxes = await page.getByTestId("leave-type-row").getByRole("button", { name }).evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, width } = button.getBoundingClientRect();
+        return { x: Math.round(x), width: Math.round(width) };
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(1);
+    expect(new Set(boxes.map((box) => box.x)).size, `${name} left edges`).toBe(1);
+    expect(new Set(boxes.map((box) => box.width)).size, `${name} widths`).toBe(1);
+  }
+
   await switchTo(page, "พนักงาน");
   const card = page.getByTestId("summary-vacation");
   await expect(card).toContainText("ลาพักร้อน");

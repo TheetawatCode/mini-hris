@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { DatePicker } from "@/components/date-input";
+import { FileInput } from "@/components/file-input";
 import { ActionForm, Field, FormMessage } from "@/components/form";
 import { initialFormState } from "@/components/form-state";
 import { LeaveDays } from "@/components/figure";
@@ -196,12 +197,13 @@ export function LeaveForm({ types, draft }: { types: LeaveTypeOption[]; draft: D
               draft?.attachmentName ? ` · ไฟล์เดิม: ${draft.attachmentName} (เลือกไฟล์ใหม่เพื่อแทนที่)` : ""
             }`}
           >
-            {(props) => (
-              <input
-                {...props}
-                type="file"
+            {({ id, name, "aria-invalid": invalid, "aria-describedby": describedBy }) => (
+              <FileInput
+                id={id}
+                name={name}
+                aria-invalid={invalid}
+                aria-describedby={describedBy}
                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                className={`${props.className} py-(--space-2) file:mr-(--space-3) file:rounded-sm file:border-0 file:bg-surface file:px-(--space-3)`}
               />
             )}
           </Field>

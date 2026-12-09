@@ -117,9 +117,24 @@ test("attachments: type from the bytes, downloaded as a file with nosniff", asyn
   await expect(page.getByText("ต้องแนบไฟล์ประกอบ")).toBeVisible();
 
   const file = form.getByLabel(/^ไฟล์แนบ/);
+  // Thai file field: our button and text, not the browser's "Choose File / No file chosen".
+  await expect(form.getByText("ยังไม่ได้เลือกไฟล์")).toBeVisible();
+  await expect(form.getByText("เลือกไฟล์", { exact: true })).toBeVisible();
+  const native = (await file.boundingBox())!;
+  expect(native.width * native.height, "the native input is visually hidden").toBeLessThanOrEqual(1);
+  await checkA11y(page);
+  // Keyboard: the hidden input takes focus and the button look-alike draws the 2px ring.
+  await file.focus();
+  const ring = await form.getByText("เลือกไฟล์", { exact: true }).evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  });
+  expect(ring.style).not.toBe("none");
+  expect(ring.width).toBeGreaterThanOrEqual(2);
   // A Windows executable renamed to .pdf, sent with a PDF MIME type.
   await file.setInputFiles({ name: "medical.pdf", mimeType: "application/pdf", buffer: Buffer.from([0x4d, 0x5a, 0x90, 0, 3, 0]) });
   await form.getByRole("button", { name: "ยื่นใบลา" }).click();
+  await expect(form.getByText("medical.pdf")).toBeVisible(); // the chosen name is shown
   await expect(form.getByText("รองรับเฉพาะไฟล์ PDF, JPG หรือ PNG")).toBeVisible();
 
   await file.setInputFiles({ name: "ใบรับรองแพทย์.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n%%EOF\n") });
