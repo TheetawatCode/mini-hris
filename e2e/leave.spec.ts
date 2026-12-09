@@ -155,3 +155,35 @@ test("attachments: type from the bytes, downloaded as a file with nosniff", asyn
   await page.context().clearCookies();
   expect([401, 307, 302]).toContain((await page.request.get(href, { maxRedirects: 0 })).status());
 });
+
+test("an empty sick-leave form (3+ days) shows the reason and the file errors at the same time", async ({ page }) => {
+  await deleteLeaveOf(DEMO_ACCOUNTS.EMPLOYEE, "SICK");
+  await demoLogin(page, "พนักงาน");
+  await page.goto("/leave/new");
+  const form = page.getByRole("form", { name: "แบบฟอร์มใบลา" });
+  await form.getByLabel("ประเภทการลา").selectOption({ label: "ลาป่วย (คงเหลือ 30 วัน)" });
+  await fillDate(form, "วันเริ่มลา", "2027-03-02");
+  await fillDate(form, "วันสิ้นสุด", "2027-03-04");
+  await expect(page.getByText("ต้องแนบไฟล์ประกอบ")).toBeVisible();
+  await form.getByRole("button", { name: "ยื่นใบลา" }).click();
+
+  // Both at once, not the reason first and the file only after a second submit.
+  await expect(form.getByText("กรุณากรอกเหตุผลการลา")).toBeVisible();
+  const message = form.getByText("กรุณาแนบไฟล์ประกอบ", { exact: true });
+  await expect(message).toBeVisible();
+
+  const file = form.getByLabel(/^ไฟล์แนบ/);
+  await expect(file).toHaveAttribute("aria-invalid", "true");
+  const messageId = await message.getAttribute("id");
+  expect(await file.getAttribute("aria-describedby")).toContain(messageId!);
+  // The button look-alike has the red border (a valid field, the leave type, does not).
+  const border = await form.getByText("เลือกไฟล์", { exact: true }).evaluate((element) => getComputedStyle(element).borderTopColor);
+  const hairline = await form.getByLabel("ประเภทการลา").evaluate((element) => getComputedStyle(element).borderTopColor);
+  expect(border).not.toBe(hairline);
+  expect(await form.getByLabel("เหตุผลการลา").getAttribute("aria-invalid")).toBe("true");
+  await checkA11y(page);
+
+  // Nothing was saved.
+  await page.goto("/leave");
+  await expect(page.getByTestId("leave-row").filter({ hasText: "ลาป่วย" })).toHaveCount(0);
+});

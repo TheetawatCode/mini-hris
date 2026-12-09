@@ -221,9 +221,34 @@ describe("attachments", () => {
 
   it("sick leave of 3 days or more needs a file", async () => {
     expect(await fieldErrors(submitLeave(db, member.actor, form(sick.id, "2026-12-14", "2026-12-16")))).toEqual({
-      attachment: "ลาป่วยตั้งแต่ 3 วันทำงานขึ้นไป ต้องแนบไฟล์ (PDF, JPG หรือ PNG)",
+      attachment: "กรุณาแนบไฟล์ประกอบ",
     });
     await expect(submitLeave(db, member.actor, form(sick.id, "2026-12-14", "2026-12-15"))).resolves.toBeTruthy();
+  });
+
+  it("reports a missing reason and a missing required file together", async () => {
+    const empty = { ...form(sick.id, "2026-12-14", "2026-12-16"), reason: "" };
+    const errors = await fieldErrors(submitLeave(db, member.actor, empty));
+    expect(Object.keys(errors).sort()).toEqual(["attachment", "reason"]);
+    expect(errors.attachment).toBe("กรุณาแนบไฟล์ประกอบ");
+  });
+
+  it("does not ask for a file the leave does not need, or one that is already given", async () => {
+    const short = { ...form(sick.id, "2026-12-14", "2026-12-15"), reason: "" };
+    expect(Object.keys(await fieldErrors(submitLeave(db, member.actor, short)))).toEqual(["reason"]);
+    const withFile = { ...form(sick.id, "2026-12-14", "2026-12-16"), reason: "" };
+    expect(Object.keys(await fieldErrors(submitLeave(db, member.actor, withFile, { fileName: "a.pdf", bytes: PDF })))).toEqual(["reason"]);
+  });
+
+  it("a draft that already has a file is not asked for one again", async () => {
+    const { id } = await saveLeaveDraft(db, member.actor, form(sick.id, "2026-12-14", "2026-12-16"), { fileName: "a.pdf", bytes: PDF });
+    const blank = { ...form(sick.id, "2026-12-14", "2026-12-16"), reason: "" };
+    expect(Object.keys(await fieldErrors(submitLeave(db, member.actor, blank, null, id)))).toEqual(["reason"]);
+  });
+
+  it("saving a draft never asks for the file", async () => {
+    const blank = { ...form(sick.id, "2026-12-14", "2026-12-16"), reason: "" };
+    expect(Object.keys(await fieldErrors(saveLeaveDraft(db, member.actor, blank)))).toEqual(["reason"]);
   });
 
   it("accepts a real PDF and keeps it with the request", async () => {

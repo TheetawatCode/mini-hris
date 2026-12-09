@@ -35,7 +35,7 @@ import {
   canViewLeave,
 } from "@/server/auth/policy";
 import { Prisma, type PrismaClient } from "@/server/db/generated/client";
-import { parseInput } from "./employee-schema";
+import { fieldErrorsOf, parseInput } from "./employee-schema";
 import { NotFoundError, ValidationError } from "./errors";
 import { approveSchema, leaveFormSchema, rejectSchema } from "./leave-schema";
 import { LEAVE_TYPE_FIELDS } from "./leave-type-fields";
@@ -202,6 +202,19 @@ async function heldLeave(db: Db, employeeId: string, excludeId?: string) {
 
 type Intent = "draft" | "submit";
 
+export const ATTACHMENT_MISSING = "กรุณาแนบไฟล์ประกอบ";
+
+/**
+ * True when this leave needs a file (type threshold reached, judged like the live preview) and none
+ * is uploaded or already on the draft. Used only to report it beside other field errors; the
+ * authoritative check stays in writeLeave.
+ */
+async function attachmentMissing(db: PrismaClient, actor: Actor, input: unknown, upload: AttachmentUpload | null, id: string | null) {
+  if (upload) return false;
+  if (!(await previewLeave(db, actor, input, id)).attachmentRequired) return false;
+  return !id || (await db.leaveAttachment.findUnique({ where: { leaveRequestId: id }, select: { id: true } })) === null;
+}
+
 /**
  * Creates (no `id`) or edits a DRAFT (`id`), either keeping it as a draft or submitting it.
  * Drafts hold no days, so balance, overlap, eligibility and attachment are checked on submit only.
@@ -216,7 +229,16 @@ async function writeLeave(
 ) {
   const employeeId = actor.employeeId;
   assertAllowed(employeeId !== null && canManageOwnLeave(actor, employeeId), "บัญชีนี้ไม่มีข้อมูลพนักงาน จึงยื่นใบลาไม่ได้");
-  const form = parseInput(leaveFormSchema, input);
+  const parsed = leaveFormSchema.safeParse(input);
+  if (!parsed.success) {
+    // Every field at once: a form that is missing its reason and a required file says both.
+    const fieldErrors = fieldErrorsOf(parsed.error);
+    if (intent === "submit" && (await attachmentMissing(db, actor, input, upload, id))) {
+      fieldErrors.attachment = ATTACHMENT_MISSING;
+    }
+    throw new ValidationError(fieldErrors);
+  }
+  const form = parsed.data;
   const file = upload ? checkUpload(upload) : null;
   const span: LeaveSpan = { start: form.startDate, end: form.endDate, startHalf: form.startHalf, endHalf: form.endHalf };
 
@@ -283,9 +305,7 @@ async function writeLeave(
       );
       const hasFile = file !== null || Boolean(existing?.attachment);
       if (attachmentRequired(type.requiresAttachmentAfterDays, count.halves) && !hasFile) {
-        throw new ValidationError({
-          attachment: `${type.nameTh}ตั้งแต่ ${type.requiresAttachmentAfterDays} วันทำงานขึ้นไป ต้องแนบไฟล์ (PDF, JPG หรือ PNG)`,
-        });
+        throw new ValidationError({ attachment: ATTACHMENT_MISSING });
       }
     }
 
