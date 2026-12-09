@@ -477,6 +477,8 @@ export async function listMyLeave(db: PrismaClient, actor: Actor, today: Date) {
   return {
     requests,
     balances: balances.filter((row) => row.active || row.used !== "0.0"),
+    /** Vacation as it is now, even when the type is switched off and unused (the dashboard says so). */
+    vacation: balances.find((row) => row.code === "VACATION") ?? null,
     year: today.getUTCFullYear(),
   };
 }

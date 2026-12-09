@@ -13,11 +13,16 @@ import { PrintButton } from "./print-button";
 
 export const metadata: Metadata = { title: "สลิปเงินเดือน · Mini HRIS" };
 
-function Line({ label, amount, minus, strong, testId }: { label: string; amount: number; minus?: boolean; strong?: boolean; testId?: string }) {
+type LineProps = { label: string; amount: number; minus?: boolean; strong?: boolean; testId?: string; oneLine?: boolean };
+
+/** `oneLine`: the label never breaks; when label and amount do not fit side by side, the amount drops below. */
+function Line({ label, amount, minus, strong, testId, oneLine }: LineProps) {
   return (
-    <div className={`flex items-baseline justify-between gap-(--space-4) py-(--space-2) ${strong ? "border-t border-hairline font-medium" : ""}`}>
-      <dt>{label}</dt>
-      <dd className="whitespace-nowrap text-right font-mono" data-testid={testId}>
+    <div
+      className={`flex items-baseline justify-between gap-x-(--space-4) py-(--space-2) ${oneLine ? "flex-wrap" : ""} ${strong ? "border-t border-hairline font-medium" : ""}`}
+    >
+      <dt className={oneLine ? "whitespace-nowrap" : undefined}>{label}</dt>
+      <dd className="ml-auto whitespace-nowrap text-right font-mono" data-testid={testId}>
         {minus && amount > 0 ? "− " : ""}
         {formatBaht(amount)}
       </dd>
@@ -126,9 +131,9 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
             ยอดสะสมตั้งแต่ต้นปีถึงงวดนี้
           </h3>
           <dl className="grid text-body-sm sm:grid-cols-3 sm:gap-(--space-6) print:grid-cols-3 print:gap-(--space-6)">
-            <Line label="เงินได้สะสม" amount={slip.ytd.grossSatang} />
-            <Line label="ประกันสังคมสะสม" amount={slip.ytd.ssoSatang} />
-            <Line label="ภาษีสะสม" amount={slip.ytd.whtSatang} />
+            <Line oneLine label="เงินได้สะสม" amount={slip.ytd.grossSatang} testId="payslip-ytd-gross" />
+            <Line oneLine label="ประกันสังคมสะสม" amount={slip.ytd.ssoSatang} testId="payslip-ytd-sso" />
+            <Line oneLine label="ภาษีสะสม" amount={slip.ytd.whtSatang} testId="payslip-ytd-wht" />
           </dl>
         </section>
 

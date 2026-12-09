@@ -37,7 +37,7 @@ export async function getDashboard(db: PrismaClient, actor: Actor, today: Date) 
     /** People, not requests: two half days are one person. */
     onLeaveCount: new Set(onLeave.map((entry) => entry.employeeId)).size,
     nextPayday: nextPay,
-    vacation: mine?.balances.find((row) => row.code === "VACATION") ?? null,
+    vacation: mine?.vacation ?? null,
     /** Null: this account has no employee record. */
     myLeave: mine?.requests.slice(0, 5) ?? null,
     latestPayslip: payslips[0] ?? null,

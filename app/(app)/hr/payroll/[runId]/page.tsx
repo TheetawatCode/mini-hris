@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatLeaveDays, formatPeriod } from "@/components/format";
+import { LeaveDays } from "@/components/figure";
+import { formatPeriod } from "@/components/format";
 import { Icon } from "@/components/icons";
 import { MessageState } from "@/components/states";
 import { PayrollStatusBadge } from "@/components/status-badge";
@@ -170,7 +171,9 @@ export default async function PayrollRunPage({
                       ) : (
                         <>
                           {formatBaht(slip.unpaidDeductionSatang)}
-                          <span className="block font-sans text-caption text-ink-muted">{formatLeaveDays(slip.unpaidDays)}</span>
+                          <span className="block font-sans text-caption text-ink-muted">
+                            <LeaveDays days={slip.unpaidDays} />
+                          </span>
                         </>
                       )}
                     </td>

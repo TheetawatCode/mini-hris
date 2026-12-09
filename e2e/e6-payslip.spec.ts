@@ -3,11 +3,19 @@
  * The print button calls window.print(); in print the sidebar, top bar and buttons are hidden, the
  * payslip fits A4, the figures are those on screen and dates are in the Buddhist Era.
  */
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { checkA11y, demoLogin } from "./helpers";
 
 // A4 at 96 dpi with the 12 mm page margins of app/globals.css.
 const A4_CONTENT = { width: Math.floor(((210 - 24) / 25.4) * 96), height: Math.floor(((297 - 24) / 25.4) * 96) };
+
+/** True when the element's text sits on a single line (one client rect for its text). */
+const onOneLine = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getClientRects().length === 1;
+  });
 
 test("E6: payslip on screen and in print preview", async ({ page }) => {
   await demoLogin(page, "พนักงาน");
@@ -28,6 +36,16 @@ test("E6: payslip on screen and in print preview", async ({ page }) => {
   await checkA11y(page);
   const onScreen = await slip.innerText();
 
+  // The print note sits under the button on screen, and the YTD labels never break.
+  const note = page.getByTestId("print-note");
+  await expect(note).toContainText("Headers and footers");
+  await expect(slip.getByTestId("payslip-ytd-sso")).toBeVisible();
+  expect(await onOneLine(slip.getByText("ประกันสังคมสะสม", { exact: true }))).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await onOneLine(slip.getByText("ประกันสังคมสะสม", { exact: true })), "on a phone too").toBe(true);
+  await checkA11y(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   // The button calls window.print(); stub it so no system dialog opens.
   await page.evaluate(() => {
     (window as unknown as { printed: number }).printed = 0;
@@ -44,7 +62,9 @@ test("E6: payslip on screen and in print preview", async ({ page }) => {
   await expect(page.locator("header").filter({ hasText: "ระบบสาธิต · วันที่จำลอง" })).toBeHidden();
   await expect(page.getByRole("button", { name: "พิมพ์ / บันทึกเป็น PDF" })).toBeHidden();
   await expect(page.getByRole("link", { name: "สลิปของฉัน" })).toBeHidden();
+  await expect(note).toBeHidden();
   await expect(slip).toBeVisible();
+  expect(await onOneLine(slip.getByText("ประกันสังคมสะสม", { exact: true })), "in print").toBe(true);
 
   const box = (await slip.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);

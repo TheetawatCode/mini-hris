@@ -5,8 +5,8 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
-import { deleteLeaveOf, putLeave, removeHolidays, removeLeave } from "./db";
-import { checkA11y, demoLogin } from "./helpers";
+import { deleteLeaveOf, putLeave, removeHolidays, removeLeave, setLeaveTypeActive } from "./db";
+import { checkA11y, datePicker, demoLogin, expectDate, fillDate } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -18,6 +18,7 @@ async function cleanUp() {
   await removeHolidays([HOLIDAY, BLOCKED]);
   await removeLeave(LEAVE.map((row) => row.id));
   await deleteLeaveOf(DEMO_ACCOUNTS.EMPLOYEE, "VACATION");
+  await setLeaveTypeActive("VACATION", true);
 }
 
 test.beforeAll(async () => {
@@ -39,8 +40,8 @@ async function previewDays(page: Page) {
   const type = form.getByLabel("ประเภทการลา");
   const value = await type.locator("option", { hasText: "ลาพักร้อน" }).getAttribute("value");
   await type.selectOption(value!);
-  await form.getByLabel("วันเริ่มลา").fill("2027-05-17");
-  await form.getByLabel("วันสิ้นสุด").fill("2027-05-21");
+  await fillDate(form, "วันเริ่มลา", "2027-05-17");
+  await fillDate(form, "วันสิ้นสุด", "2027-05-21");
   return page.getByTestId("preview-days");
 }
 
@@ -59,13 +60,13 @@ test("HR adds a holiday; the employee's leave form counts one working day fewer"
 
   const add = page.getByRole("form", { name: "เพิ่มวันหยุด" });
   await add.getByRole("button", { name: "เพิ่มวันหยุด" }).click();
-  await expect(add.getByLabel("วันที่")).toHaveAttribute("aria-invalid", "true");
+  await expect(add.getByLabel("วันที่", { exact: true })).toHaveAttribute("aria-invalid", "true");
   await expect(add.getByText("กรุณาเลือกวันที่")).toBeVisible();
   await expect(add.getByText("กรุณากรอกชื่อวันหยุด")).toBeVisible();
   await checkA11y(page);
 
-  await add.getByLabel("วันที่").fill(HOLIDAY);
-  await expect(add.getByText("19 พฤษภาคม 2570")).toBeVisible();
+  await fillDate(add, "วันที่", HOLIDAY);
+  await expectDate(add, "วันที่", HOLIDAY);
   await add.getByLabel("ชื่อวันหยุด").fill("วันหยุดพิเศษ (ทดสอบ)");
   await add.getByRole("button", { name: "เพิ่มวันหยุด" }).click();
   await expect(add.getByText("เพิ่มวันหยุดแล้ว")).toBeVisible();
@@ -78,7 +79,8 @@ test("HR adds a holiday; the employee's leave form counts one working day fewer"
   // The edit dialog, in Buddhist Era, passes axe.
   await row.getByRole("button", { name: /^แก้ไข/ }).click();
   const dialog = page.getByRole("dialog", { name: /แก้ไขวันหยุด/ });
-  await expect(dialog.getByText("19 พฤษภาคม 2570")).toBeVisible();
+  await expectDate(dialog, "วันที่", HOLIDAY);
+  await expect(datePicker(dialog, "วันที่").year).toHaveValue("2570");
   await checkA11y(page);
   await dialog.getByRole("button", { name: "ยกเลิก" }).click();
 
@@ -98,7 +100,7 @@ test("a holiday over approved leave is refused, listing the request", async ({ p
   await demoLogin(page, "HR");
   await page.goto("/hr/settings?year=2027");
   const add = page.getByRole("form", { name: "เพิ่มวันหยุด" });
-  await add.getByLabel("วันที่").fill(BLOCKED);
+  await fillDate(add, "วันที่", BLOCKED);
   await add.getByLabel("ชื่อวันหยุด").fill("วันหยุดชน");
   await add.getByRole("button", { name: "เพิ่มวันหยุด" }).click();
 
@@ -122,4 +124,28 @@ test("the leave type form shows Thai field errors and keeps what was typed", asy
   await checkA11y(page);
   await dialog.getByRole("button", { name: "ยกเลิก" }).click();
   await expect(row).toContainText("6 วัน");
+});
+
+test("switching vacation off: the settings badge changes, the dashboard card says so instead of disappearing", async ({ page }) => {
+  await demoLogin(page, "HR");
+  await page.goto("/hr/settings");
+  const row = page.getByTestId("leave-type-row").filter({ hasText: "ลาพักร้อน" });
+  await expect(row.getByText("ใช้งาน", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: /^ปิดใช้งาน/ }).click();
+  await expect(row.getByText("ปิดใช้งาน", { exact: true }).first()).toBeVisible();
+  await checkA11y(page);
+
+  await switchTo(page, "พนักงาน");
+  const card = page.getByTestId("summary-vacation");
+  await expect(card).toContainText("ลาพักร้อน");
+  await expect(card).toContainText("ประเภทลานี้ถูกปิดใช้งาน");
+  await checkA11y(page);
+
+  await switchTo(page, "HR");
+  await page.goto("/hr/settings");
+  await row.getByRole("button", { name: /^เปิดใช้งาน/ }).click();
+  await expect(row.getByText("ใช้งาน", { exact: true })).toBeVisible();
+  await switchTo(page, "พนักงาน");
+  await expect(page.getByTestId("summary-vacation")).not.toContainText("ประเภทลานี้ถูกปิดใช้งาน");
+  await expect(page.getByTestId("summary-vacation")).toContainText("วัน");
 });

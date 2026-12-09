@@ -51,3 +51,8 @@ export function removeHolidays(dates: string[]) {
     db.holiday.deleteMany({ where: { date: { in: dates.map((date) => new Date(`${date}T00:00:00.000Z`)) } } }),
   );
 }
+
+/** Switches a leave type on or off directly, to put it back after a spec that turns it off. */
+export function setLeaveTypeActive(code: string, active: boolean) {
+  return withDb((db) => db.leaveType.update({ where: { code }, data: { active } }));
+}
