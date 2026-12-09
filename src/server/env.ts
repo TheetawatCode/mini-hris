@@ -8,14 +8,34 @@ import { parseIsoDay } from "./clock";
 
 const EXAMPLE = 'DEMO_TODAY="2026-12-15"';
 
+type Env = Record<string, string | undefined>;
+
+/**
+ * E2E_FAULTS=true lets a cookie break pages on purpose (src/server/fault.ts). Never on Vercel: any
+ * VERCEL_ENV (production, preview, development) or VERCEL=1. Returns the reason, or null when fine.
+ * NODE_ENV is not checked: e2e runs the production build with `next start`.
+ */
+export function e2eFaultsRefusal(env: Env): string | null {
+  if (env.E2E_FAULTS !== "true") return null;
+  const where = env.VERCEL_ENV?.trim() ? `VERCEL_ENV=${env.VERCEL_ENV.trim()}` : env.VERCEL === "1" ? "VERCEL=1" : null;
+  return where
+    ? `E2E_FAULTS=true ใช้ร่วมกับ ${where} ไม่ได้ เพราะเปิดให้ cookie ทำให้หน้าเว็บพังได้ ให้ลบ E2E_FAULTS ออกจาก environment (ใช้เฉพาะตอนรัน e2e)`
+    : null;
+}
+
 const envSchema = z
   .object({
     DEMO_MODE: z.string().optional(),
     DEMO_TODAY: z.string().optional(),
     // Direct connection for migrations only (prisma/migration-url.ts). Absent locally and in CI.
     DATABASE_URL_UNPOOLED: z.string().optional(),
+    E2E_FAULTS: z.string().optional(),
+    VERCEL_ENV: z.string().optional(),
+    VERCEL: z.string().optional(),
   })
   .superRefine((env, ctx) => {
+    const refusal = e2eFaultsRefusal(env);
+    if (refusal) ctx.addIssue({ code: "custom", path: ["E2E_FAULTS"], message: refusal });
     if (env.DEMO_MODE !== "true") return;
     const today = env.DEMO_TODAY?.trim() ?? "";
     if (parseIsoDay(today)) return;
@@ -27,7 +47,7 @@ const envSchema = z
     });
   });
 
-export function checkEnv(env: Record<string, string | undefined> = process.env): void {
+export function checkEnv(env: Env = process.env): void {
   const result = envSchema.safeParse(env);
   if (!result.success) {
     throw new Error(`ตั้งค่า environment ไม่ถูกต้อง\n${result.error.issues.map((issue) => `- ${issue.message}`).join("\n")}`);

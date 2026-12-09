@@ -72,7 +72,15 @@ test("E3 manager approves; the employee sees อนุมัติแล้ว",
   const row = page.getByTestId("leave-row").filter({ hasText: "28 ธ.ค. 2569 – 29 ธ.ค. 2569" });
   await expect(row.getByText("อนุมัติแล้ว")).toBeVisible();
   await expect(row.getByText("โดย ธนพล รุ่งเรืองกิจ")).toBeVisible();
-  // The team calendar part of E3 belongs to M6 (docs/BACKLOG.md).
+
+  // The team calendar shows the approved days.
+  await page.getByRole("link", { name: "ปฏิทินทีม" }).click();
+  await expect(page.getByRole("heading", { name: "ธันวาคม 2569" })).toBeVisible();
+  for (const date of ["2026-12-28", "2026-12-29"]) {
+    const entry = page.locator(`td[data-date="${date}"]`).getByTestId("calendar-entry").filter({ hasText: "พิมพ์ชนก" });
+    await expect(entry).toContainText("อนุมัติแล้ว");
+  }
+  await checkA11y(page);
 });
 
 test("E4 manager rejects without a reason: error at the field, nothing saved", async ({ page }) => {

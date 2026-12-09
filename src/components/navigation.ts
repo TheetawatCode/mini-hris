@@ -19,7 +19,7 @@ const SECTIONS: { title: string; roles?: Role[]; items: NavItem[] }[] = [
       { href: "/", label: "หน้าแรก", icon: "home", ready: true },
       { href: "/leave", label: "ใบลาของฉัน", icon: "leave", ready: true },
       { href: "/leave/approvals", label: "อนุมัติใบลา", icon: "approve", roles: ["MANAGER", "HR"], ready: true },
-      { href: "/calendar", label: "ปฏิทินทีม", icon: "calendar" },
+      { href: "/calendar", label: "ปฏิทินทีม", icon: "calendar", ready: true },
       { href: "/payslips", label: "สลิปเงินเดือน", icon: "payslip", ready: true },
     ],
   },
@@ -30,7 +30,7 @@ const SECTIONS: { title: string; roles?: Role[]; items: NavItem[] }[] = [
       { href: "/hr/employees", label: "พนักงาน", icon: "employees", ready: true },
       { href: "/hr/payroll", label: "รอบเงินเดือน", icon: "payroll", ready: true },
       { href: "/hr/settings", label: "ตั้งค่า", icon: "settings" },
-      { href: "/hr/audit", label: "ประวัติรายการ", icon: "audit" },
+      { href: "/hr/audit", label: "ประวัติรายการ", icon: "audit", ready: true },
     ],
   },
 ];
@@ -55,6 +55,8 @@ export function pageTitle(pathname: string): string {
   if (pathname.startsWith("/payslips/")) return "สลิปเงินเดือน";
   if (pathname === "/hr/payroll") return "รอบเงินเดือน";
   if (pathname.startsWith("/hr/payroll/")) return "รายละเอียดรอบเงินเดือน";
+  if (pathname === "/calendar") return "ปฏิทินทีม";
+  if (pathname === "/hr/audit") return "ประวัติรายการ";
   return "Mini HRIS";
 }
 

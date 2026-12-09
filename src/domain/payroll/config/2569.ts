@@ -3,6 +3,7 @@ import type { PayrollConfig } from "./types";
 /** Tax year 2569 (Jan–Dec 2026). Sources and status: SPEC §4.4, assumptions A1–A4. Amounts in satang. */
 export const config2569: PayrollConfig = {
   taxYear: 2569,
+  payday: "LAST_WORKING_DAY",
   unpaidLeaveDivisor: 30,
   sso: { rate: "0.05", minWage: 165_000, maxWage: 1_750_000 },
   expense: { rate: "0.5", cap: 10_000_000 },

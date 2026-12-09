@@ -21,7 +21,7 @@ for (const { role, approvals, hr } of ROLES) {
     await expect(menu.getByRole("link", { name: "พนักงาน", exact: true })).toHaveCount(hr ? 1 : 0);
     await checkA11y(page);
 
-    for (const path of ["/hr/employees", "/hr/employees/new", "/hr/payroll"]) {
+    for (const path of ["/hr/employees", "/hr/employees/new", "/hr/payroll", "/hr/audit"]) {
       const response = await page.goto(path);
       if (!hr) {
         expect(response?.status(), path).toBe(403);
