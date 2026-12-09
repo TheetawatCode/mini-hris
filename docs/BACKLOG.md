@@ -15,14 +15,14 @@
 | ~~M7a~~ | ~~แดชบอร์ด: การ์ดวันลาพักร้อนแสดง "ประเภทลานี้ถูกปิดใช้งาน" แทนการหายไป~~ (PR #15) | PR #14 |
 | ~~M7a~~ | ~~ป้ายสถานะทุกที่ใช้ `StatusBadge` ตัวเดียวและตรงตาราง Design System v2.1 (ใบลา 5, รอบเงินเดือน 4, พนักงาน 2, ตั้งค่า 2 คำ; "ปิดรอบแล้ว" = cobalt-tint + แม่กุญแจ)~~ (PR #15) | M5 (PR #10) |
 | ~~M7a~~ | ~~หมายเหตุ "ระบบสาธิต" บนสลิปและหน้า login: สั้น ไม่บังเนื้อหา สลิปพิมพ์ได้ 1 หน้า A4 (มีอยู่แล้ว เพิ่มเทสต์ e2e ให้ login)~~ (PR #15) | TEST_PLAN §6 |
-| M7b | `calculateRun` ลดจำนวนรอบที่คุยกับฐานข้อมูล: อ่านข้อมูลทั้งหมดครั้งเดียว และเขียนสลิปแบบ batch แทน upsert ทีละแถว; ตรวจว่า Vercel function ไม่ชน `maxDuration` ของแผน Hobby | reset-demo #3 ล้มด้วย P2028 บน Neon (PR #12 ขยาย timeout เป็น 60 วินาทีไว้ก่อน) |
-| M7b | ตรวจวันหยุดราชการพิเศษปี 2569 ที่ ครม. อาจประกาศเพิ่ม แล้วเพิ่มใน seed ถ้ายืนยันได้ | seed M1 ใส่เฉพาะวันหยุดที่ยืนยันแล้ว เพราะข่าวเรื่องวันหยุดพิเศษยังขัดกัน; HR เพิ่มเองได้ใน `/hr/settings` |
-| M7b | cron reset-demo ทุกคืน (บังคับ `SEED_USER_PASSWORD`) | แผน M7 |
-| M7b | อัปเกรด `pnpm/action-setup` | แผน M7 |
-| M7b | dev-only React warning: conditional use() บนหน้าสลิป reproduce ไม่ได้แน่นอน (`/payslips/[id]`, "This library called use() to suspend in a previous render but did not call use() when it finished"). ไม่เจอ `use()` ในโค้ดเรา และหน้านี้ await ทุกครั้งเหมือนกัน; ต้นทางน่าจะอยู่ใน Next/React. เวอร์ชันที่ใช้: Next 16.5.0, React/ReactDOM 19.3.1, next-auth 5.0.0-beta.32. ยังไม่ได้เช็กว่ามีเวอร์ชันใหม่ที่แก้แล้วหรือไม่ และไม่อัปเกรดใน PR #15 | ตรวจด้วยตาก่อน merge PR #15 |
+| ~~M7b~~ | ~~`calculateRun` ลดจำนวนรอบที่คุยกับฐานข้อมูล: อ่านข้อมูลทั้งหมดครั้งเดียว และเขียนสลิปแบบ batch แทน upsert ทีละแถว; ตรวจว่า Vercel function ไม่ชน `maxDuration` ของแผน Hobby~~ (M7b: 26 → 12 คำสั่ง, transaction 20 วินาที, `maxDuration` 60; ดู DECISIONS) | reset-demo #3 ล้มด้วย P2028 บน Neon (PR #12 ขยาย timeout เป็น 60 วินาทีไว้ก่อน) |
+| M7b | ตรวจวันหยุดราชการพิเศษปี 2569 ที่ ครม. อาจประกาศเพิ่ม แล้วเพิ่มใน seed ถ้ายืนยันได้ — M7b แสดงรายการ 21 วันให้เจ้าของโปรเจกต์ตรวจแล้ว **รอยืนยันก่อนแก้ข้อมูล** (ข่าวระบุ ศ. 2 ม.ค. 2569 เป็นวันหยุดพิเศษตามมติ ครม. ยังไม่อยู่ใน seed) | seed M1 ใส่เฉพาะวันหยุดที่ยืนยันแล้ว เพราะข่าวเรื่องวันหยุดพิเศษยังขัดกัน; HR เพิ่มเองได้ใน `/hr/settings` |
+| ~~M7b~~ | ~~cron reset-demo ทุกคืน (บังคับ `SEED_USER_PASSWORD`)~~ (M7b: 03:00 น. เวลาไทย) | แผน M7 |
+| ~~M7b~~ | ~~อัปเกรด `pnpm/action-setup`~~ (M7b: v4 → v6 ซึ่งรันบน Node 24; `actions/upload-artifact` v4 → v7 ด้วยเหตุผลเดียวกัน) | แผน M7 |
 | M7c | Lighthouse | แผน M7 |
 | M7c | README | แผน M7 |
 | M7c | ภาพหน้าจอ README: แดชบอร์ด, ยื่นใบลา, อนุมัติ, รอบเงินเดือน, สลิป | TEST_PLAN §6 |
 | M7c | ลิงก์ demo | แผน M7 |
 | ลำดับต่ำ (หลัง M7) | `/hr/settings`: เพิ่มประเภทการลาใหม่ (กำหนด `code` ครั้งเดียว แก้ไม่ได้ภายหลัง) | ตัดสินใจตอนวางแผน M6b: v1 ใช้ 4 ประเภทจาก seed แก้ไข/ปิดใช้งานได้ |
+| ลำดับต่ำ (หลัง M7) | dev-only React warning: conditional use() บนหน้าสลิป reproduce ไม่ได้แน่นอน (`/payslips/[id]`, "This library called use() to suspend in a previous render but did not call use() when it finished"). ไม่เจอ `use()` ในโค้ดเรา และหน้านี้ await ทุกครั้งเหมือนกัน; ต้นทางน่าจะอยู่ใน Next/React. เวอร์ชันที่ใช้: Next 16.5.0, React/ReactDOM 19.3.1, next-auth 5.0.0-beta.32. ยังไม่ได้เช็กว่ามีเวอร์ชันใหม่ที่แก้แล้วหรือไม่ และไม่อัปเกรดใน PR #15. M7b: ตัดสินใจไม่แก้ จดไว้เท่านั้น (เกิดเฉพาะ dev, ไม่กระทบ production); กลับมาดูเมื่ออัปเกรด Next/React ครั้งถัดไป | ตรวจด้วยตาก่อน merge PR #15 |
 | ไม่ทำ | reset-demo แบบ atomic (seed ลง schema ชั่วคราวแล้วสลับ หรือ Neon branch restore) | ตัดสินใจแล้ว: demo รันซ้ำได้อยู่แล้ว (PR #12) |
