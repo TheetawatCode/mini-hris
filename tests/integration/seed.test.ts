@@ -169,7 +169,7 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     const messages: string[] = [];
     await resetDemo(db, { password: PASSWORD }, env, (message) => messages.push(message));
     expect(messages.join()).toContain('host "db.example.com", database "demo"');
-    expect(await db.holiday.count()).toBe(21);
+    expect(await db.holiday.count()).toBe(22);
   });
 
   it("is idempotent", async () => {
@@ -181,7 +181,7 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     expect(await db.payslip.count()).toBe(payslips);
     expect(await db.salaryChange.count()).toBe(17);
     expect(await db.leaveRequest.count()).toBe(4);
-    expect(await db.holiday.count()).toBe(21);
+    expect(await db.holiday.count()).toBe(22);
     expect(await db.auditLog.count()).toBe(50);
     expect((await db.employee.findUniqueOrThrow({ where: { code: "EMP013" } })).position).toBe("นักออกแบบประสบการณ์ผู้ใช้อาวุโส");
   });
