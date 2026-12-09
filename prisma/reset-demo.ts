@@ -22,7 +22,14 @@ export async function resetDemo(
   assertResetAllowed(target, env);
   log(`db:reset-demo: deleting all data on host "${target.host}", database "${target.database}"`);
   await truncateAll(db);
-  await seedDatabase(db, options);
+  try {
+    await seedDatabase(db, options);
+  } catch (error) {
+    // Wiping and seeding are not one transaction (the seed runs the real services, each with its own),
+    // so a failure here leaves a half-seeded database. Say so, and how to fix it, before the stack trace.
+    log("db:reset-demo FAILED after the data was deleted: the database is only partly seeded. Run it again.");
+    throw error;
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

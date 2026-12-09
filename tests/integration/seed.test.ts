@@ -115,6 +115,19 @@ describe("seed (docs/TEST_PLAN.md section 7)", () => {
     expect(await db.auditLog.count()).toBe(50);
   });
 
+  it("db:reset-demo says the database is half-seeded when the seed fails after the wipe", async () => {
+    await seedDatabase(db, { password: PASSWORD });
+    const broken = new Proxy(db, {
+      get: (target, property, receiver) =>
+        property === "department" ? { upsert: () => Promise.reject(new Error("seed failed")) } : Reflect.get(target, property, receiver),
+    });
+    const messages: string[] = [];
+    const env = { DEMO_MODE: "true", DATABASE_URL: testDatabaseUrl() };
+    await expect(resetDemo(broken, { password: PASSWORD }, env, (message) => messages.push(message))).rejects.toThrow("seed failed");
+    expect(messages.at(-1)).toMatch(/FAILED after the data was deleted.*partly seeded.*again/);
+    expect(await db.employee.count()).toBe(0);
+  });
+
   it.each([undefined, "false"])("db:reset-demo refuses and keeps the data when DEMO_MODE=%s", async (mode) => {
     await seedDatabase(db, { password: PASSWORD });
     await expect(resetDemo(db, { password: PASSWORD }, { DEMO_MODE: mode })).rejects.toThrow(/DEMO_MODE/);

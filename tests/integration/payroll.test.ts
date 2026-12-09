@@ -20,6 +20,8 @@ import {
   listRuns,
   lockPayrollRun,
 } from "@/server/services/payroll";
+import type { PrismaClient } from "@/server/db/generated/client";
+import { PAYROLL_TRANSACTION } from "@/server/services/payroll";
 import { db, setupTestDb } from "./db";
 import { day, makeDepartment, makeLeave, makeLeaveType, makePaidEmployee, makeSalary } from "./factories";
 
@@ -404,3 +406,25 @@ describe("base salary floor (SPEC §3.1)", () => {
   });
 });
 
+describe("transaction timeout", () => {
+  it("calculate, approve and lock ask for more than Prisma's 5 s default (P2028 on a remote database)", async () => {
+    expect(PAYROLL_TRANSACTION.timeout).toBeGreaterThan(5_000);
+    const seen: unknown[] = [];
+    const spy = new Proxy(db, {
+      get(target, property, receiver) {
+        if (property !== "$transaction") return Reflect.get(target, property, receiver);
+        return (fn: never, options?: unknown) => {
+          seen.push(options);
+          return (target.$transaction as (fn: never, options?: unknown) => unknown)(fn, options);
+        };
+      },
+    }) as PrismaClient;
+
+    const run = await createNextRun(spy, hr1.actor, day("2026-01-05"));
+    await calculateRun(spy, hr1.actor, run.id);
+    await approveRun(spy, hr2.actor, run.id);
+    await lockPayrollRun(spy, hr2.actor, run.id);
+    // createNextRun is a quick single insert; the three transitions pass the long timeout.
+    expect(seen.filter((options) => options === PAYROLL_TRANSACTION)).toHaveLength(3);
+  });
+});

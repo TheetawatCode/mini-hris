@@ -75,6 +75,13 @@ async function lockRun(tx: Tx, id: string) {
   return run;
 }
 
+/**
+ * Prisma gives an interactive transaction 5 s by default. Calculating or approving a month does one query
+ * per payslip, which over a remote database (the Neon demo, from a GitHub runner) can pass that and fail
+ * with P2028 halfway through a seed. These transactions only ever wait on the database, so allow longer.
+ */
+export const PAYROLL_TRANSACTION = { timeout: 60_000, maxWait: 15_000 } as const;
+
 const label = (ym: YearMonth) => `${ym.year}-${String(ym.month).padStart(2, "0")}`;
 
 // ---------------------------------------------------------------------------------------------------
@@ -243,7 +250,7 @@ export async function calculateRun(db: PrismaClient, actor: Actor, runId: string
       netSatang: slips.reduce((sum, slip) => sum + slip.net, 0),
     });
     return updated;
-  });
+  }, PAYROLL_TRANSACTION);
 }
 
 /**
@@ -270,7 +277,7 @@ export async function approveRun(db: PrismaClient, actor: Actor, runId: string) 
     const updated = await tx.payrollRun.findUniqueOrThrow({ where: { id: runId } });
     await audit(tx, actor, "payroll.approve", runId, { status: run.status }, { status, approvedById: actor.userId });
     return updated;
-  });
+  }, PAYROLL_TRANSACTION);
 }
 
 /** Locks an APPROVED run. From here the run and its payslips never change (service + DB trigger). */
@@ -285,7 +292,7 @@ export async function lockPayrollRun(db: PrismaClient, actor: Actor, runId: stri
     const updated = await tx.payrollRun.findUniqueOrThrow({ where: { id: runId } });
     await audit(tx, actor, "payroll.lock", runId, { status: run.status }, { status });
     return updated;
-  });
+  }, PAYROLL_TRANSACTION);
 }
 
 // ---------------------------------------------------------------------------------------------------
