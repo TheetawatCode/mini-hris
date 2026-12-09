@@ -4,7 +4,8 @@
  * Dates are in May 2570, which no other spec uses.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { putLeave, removeHolidays, removeLeave } from "./db";
+import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
+import { deleteLeaveOf, putLeave, removeHolidays, removeLeave } from "./db";
 import { checkA11y, demoLogin } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -13,15 +14,18 @@ const HOLIDAY = "2027-05-19"; // Wed
 const BLOCKED = "2027-05-25"; // Tue, under approved leave
 const LEAVE = [{ id: "e2e-settings-leave", code: "EMP009", type: "PERSONAL", date: BLOCKED, status: "APPROVED" as const }];
 
-test.beforeAll(async () => {
+async function cleanUp() {
   await removeHolidays([HOLIDAY, BLOCKED]);
+  await removeLeave(LEAVE.map((row) => row.id));
+  await deleteLeaveOf(DEMO_ACCOUNTS.EMPLOYEE, "VACATION");
+}
+
+test.beforeAll(async () => {
+  await cleanUp();
   await putLeave(LEAVE);
 });
 
-test.afterAll(async () => {
-  await removeHolidays([HOLIDAY, BLOCKED]);
-  await removeLeave(LEAVE.map((row) => row.id));
-});
+test.afterAll(cleanUp);
 
 async function switchTo(page: Page, role: "พนักงาน" | "HR") {
   await page.context().clearCookies();
@@ -80,6 +84,14 @@ test("HR adds a holiday; the employee's leave form counts one working day fewer"
 
   await switchTo(page, "พนักงาน");
   await expect(await previewDays(page)).toHaveText("4 วัน");
+  // And the request goes through with that count (not just the preview).
+  const form = page.getByRole("form", { name: "แบบฟอร์มใบลา" });
+  await form.getByLabel("เหตุผลการลา").fill("ทดสอบวันหยุด");
+  await form.getByRole("button", { name: "ยื่นใบลา" }).click();
+  await expect(page.getByText("ยื่นใบลาแล้ว รอหัวหน้าอนุมัติ")).toBeVisible();
+  const request = page.getByTestId("leave-row").filter({ hasText: "17 พ.ค. 2570" });
+  await expect(request).toContainText("4 วัน");
+  await expect(request).toContainText("รออนุมัติ");
 });
 
 test("a holiday over approved leave is refused, listing the request", async ({ page }) => {
