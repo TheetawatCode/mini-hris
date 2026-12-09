@@ -1,99 +1,140 @@
 # Mini HRIS + Payroll
 
-Portfolio project: a Thai HRIS (leave → approval → monthly payroll → payslip). All data is fictional.
+**สรุปสำหรับ HR:** ระบบจำลองงานบุคคลของบริษัทไทย ตั้งแต่ยื่นใบลา → หัวหน้าอนุมัติ → คำนวณเงินเดือนรายเดือน
+(ประกันสังคม ภาษีหัก ณ ที่จ่ายแบบสะสม) → สลิปเงินเดือนที่พิมพ์เป็น PDF ได้ ข้อมูลทั้งหมดเป็นข้อมูลสมมติ
+ลองใช้ได้ที่ **<https://mini-hris-th.vercel.app>** กดปุ่มเข้าใช้เป็น "พนักงาน", "หัวหน้า" หรือ "HR" ได้เลย ไม่ต้องใช้รหัสผ่าน
+ข้อมูลรีเซ็ตทุกคืนเวลา 03:00 น. จึงกดเล่นได้เต็มที่ ระบบนี้ไม่ใช่คำแนะนำทางภาษีหรือกฎหมาย
 
-## เริ่มต้นใช้งาน
+---
 
-ต้องมี Node 24 (`.nvmrc`; รัน `nvm use`), pnpm และ Docker ฐานข้อมูลใช้ port 5434 ของเครื่อง
+A Thai HRIS in one small app: **leave request → manager approval → monthly payroll → payslip.**
+Every person, salary and company in it is fictional. It is a portfolio project, built to show payroll
+logic that is checked against an independent reference rather than trusted.
+
+**Live demo: <https://mini-hris-th.vercel.app>**
+
+## The problem
+
+Small Thai companies often run leave in chat and payroll in a spreadsheet. The two drift apart: an approved
+unpaid leave never reaches the payslip, a locked month gets edited, tax is recomputed by hand each December.
+This app keeps one chain of record — leave days feed payroll, payroll is approved by a second person, and an
+approved month cannot change.
+
+## Try it
+
+1. Open <https://mini-hris-th.vercel.app>.
+2. Press one of three buttons. No password.
+
+| Button | Signs in as | Good for |
+| --- | --- | --- |
+| เข้าใช้เป็นพนักงาน (Employee) | Pimchanok W. | file a leave request, see the balance, open a payslip |
+| เข้าใช้เป็นหัวหน้า (Manager) | Thanaphon R. | approve or reject the request from the Employee |
+| เข้าใช้เป็น HR | Sunisa P. | employees, payroll runs, settings, audit log |
+
+The demo clock is frozen at **15 Dec 2569 (BE)**, so the seeded year (Jan–Nov locked, December open) always
+looks the same. Data is wiped and re-seeded **every night at 03:00 Thai time**, so click anything you like.
+It is shared by every visitor, so you may see someone else's leftovers until the next reset.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![HR dashboard](docs/screenshots/dashboard-hr-desktop.png) | ![Leave form](docs/screenshots/leave-form-desktop.png) |
+| HR dashboard: summary strip, approval queue, latest payslip | Leave form: live working-day count and balance |
+| ![Leave approvals](docs/screenshots/leave-approvals-desktop.png) | ![Payroll runs](docs/screenshots/payroll-runs-desktop.png) |
+| Manager's approval queue | Payroll runs, Jan–Nov locked |
+| ![Payslip](docs/screenshots/payslip-desktop.png) | ![Payslip on mobile](docs/screenshots/payslip-mobile.png) |
+| Payslip, printable as PDF | The same payslip at 390 px |
+
+More in [docs/screenshots](docs/screenshots): login, team calendar, settings, audit log. Regenerate with `pnpm screenshots`.
+
+## Features by role
+
+**Employee**
+- File a leave request: full day, morning or afternoon half; the form shows working days (weekends and holidays excluded) and balance as you type
+- Draft, submit, cancel before the leave starts; attach a medical certificate (PDF/JPG/PNG, ≤ 5 MB, checked by file content)
+- Team calendar for the department; own payslips, printable
+
+**Manager** (everything an Employee does, plus)
+- Approve or reject direct reports' requests, with a note. Nobody approves their own request
+
+**HR**
+- Employees: add, edit, end employment (never deleted), salary history, roles
+- Payroll runs: `DRAFT → CALCULATED → APPROVED → LOCKED`, with warnings before approval (tax cap, pending unpaid leave, mid-month joiners)
+- Leave types and holidays; audit log of every sensitive write
+- All of the above in Thai, Buddhist Era dates, `฿ 32,450.00`
+
+## Why the payroll numbers can be trusted
+
+- **Money is integer satang.** No floats. Intermediate maths is in `decimal.js`, rounded half-up to the satang at the end of each line; social security rounds to whole baht.
+- **Cumulative withholding tax.** Each month's tax is the year-to-date tax on projected annual income minus what was already withheld, not a flat monthly guess.
+- **Golden cases + an independent Python model.** `docs/payroll_reference.py` is a separate implementation that generates `docs/payroll-golden.json` (9 payroll cases, 10 social-security edge cases). The engine must match to the satang, and CI regenerates the file and fails on any diff, so the golden file cannot be edited to make a test pass.
+- **Property tests** (fast-check, 8 properties) on the engine: net = gross − social security − withholding, withholding never negative or above take-home, net never negative, monthly withholding adds up to the annual tax, higher pay never lowers tax, whole satang only, deterministic.
+- **Four-eyes approval.** The person who approves a run cannot be the one who calculated it.
+- **Locked in the database.** A `LOCKED` run and its payslips are immutable by service check *and* a database trigger; leave in a locked month cannot change either.
+- **Authorization is server-side** in every action (`requireRole()`), and every sensitive write writes an audit row in the same transaction.
+
+## Tech stack
+
+Next.js 16 (App Router) · TypeScript strict · Tailwind v4 · Prisma 7 + PostgreSQL (Neon) · Auth.js (Credentials, JWT) ·
+Zod · decimal.js · Vitest · Playwright + axe-core · GitHub Actions · pnpm · Vercel
+
+Layers: `app/` (UI) → `src/server/services/` (use cases, auth, transactions, audit) → `src/domain/` (pure logic, no I/O) → `src/server/db/`.
+Why the payslip PDF is browser print, why `calculateRun` writes in batch, and other choices: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+### Tests
+
+Counts from the last full run on this branch (`pnpm test`, `pnpm test:e2e`):
+
+| Layer | Result |
+| --- | --- |
+| Unit (domain, helpers) | 741 tests in 36 files |
+| Integration (real Postgres) | 313 tests in 12 files |
+| End-to-end (Playwright, Chromium) + axe | 46 tests; no serious or critical accessibility violations |
+
+`src/domain/leave` and `src/domain/payroll` are held at 100% branch coverage by CI.
+Lighthouse on the production build (mobile and desktop, five pages): [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md), re-run with `pnpm lighthouse`.
+
+## Limits and assumptions
+
+**This is a demonstration. It is not tax or legal advice.** Rates and rules below were checked against public
+sources when written and must be re-checked before any real use. Full list: [docs/SPEC.md §4.4](docs/SPEC.md).
+
+| # | Assumption |
+| --- | --- |
+| A1 | Social security (s.33): employee 5%, wage ceiling ฿ 17,500 (max ฿ 875), 2569–2571 |
+| A2 | Minimum insurable wage ฿ 1,650; contribution rounded to whole baht (50 satang rounds up); no contribution in a month with no pay |
+| A3 | Unpaid-leave deduction = salary ÷ 30 × days (configurable: ÷ 30 or ÷ actual working days) |
+| A4 | Only basic allowances: 50% expense deduction capped at ฿ 100,000, personal ฿ 60,000, social security as paid |
+| A5 | Statutory leave floors: sick pay ≤ 30 working days/year, personal ≥ 3, annual leave ≥ 6 after one year |
+| A6 | Tax year = calendar year; everyone works the full year. Mid-month joiners and leavers get a full month (flagged on the run page) |
+| A7 | The demo clock is frozen at 15 Dec 2569 through one server-side clock; audit time and sessions use real time |
+| A8 | Withholding never exceeds take-home pay; any shortfall carries to next month. v1 does not refund over-withholding |
+
+Not built (v1): overtime and shifts, provident fund, bonus, real PND.1 / SSO filings, bank transfers, per-person tax allowances, multi-company, English UI, dark theme.
+The demo account buttons sign in with no password because the database is fictional and wiped nightly; never enable `DEMO_MODE` on real data.
+
+## Run it locally
+
+Needs Node 24 (`nvm use`), pnpm and Docker (Postgres on port 5434).
 
 ```
-cp .env.example .env      # แล้วตั้ง AUTH_SECRET: openssl rand -base64 32
+cp .env.example .env      # then set AUTH_SECRET: openssl rand -base64 32
 pnpm install
 pnpm db:up
 pnpm db:migrate
-pnpm db:seed              # บริษัทสมมติ 15 คน
+pnpm db:seed              # a fictional 15-person company
 pnpm dev
 ```
 
-ถ้ามี `.env` อยู่แล้ว ให้เทียบกับ `.env.example` ว่ามีตัวแปรใหม่ที่ยังไม่ได้เพิ่มหรือไม่
-
-### DEMO_MODE และ DEMO_TODAY
-
-| ตัวแปร | ความหมาย |
+| Command | Does |
 | --- | --- |
-| `DEMO_MODE` | ค่า `"true"` เท่านั้นที่เปิดโหมดสาธิต: หน้า `/login` มีปุ่มเข้าใช้เป็นพนักงาน หัวหน้า และ HR ค่าอื่นปิดทั้งปุ่มและฝั่ง server |
-| `DEMO_TODAY` | "วันนี้" ของกฎทางธุรกิจในโหมดสาธิต (SPEC A7) รูปแบบ `YYYY-MM-DD` ปี ค.ศ. เช่น `"2026-12-15"` ส่วน audit log, session และ `createdAt`/`updatedAt` ใช้เวลาจริง |
+| `pnpm lint && pnpm typecheck` | static checks |
+| `pnpm test` | unit + integration (integration needs the database up) |
+| `pnpm build && pnpm test:e2e` | Playwright + axe on a production build (`pnpm exec playwright install chromium` once) |
+| `pnpm build && pnpm lighthouse` | Lighthouse on five pages; writes [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md) |
+| `pnpm build && pnpm screenshots` | regenerates `docs/screenshots/` from seed data |
 
-เมื่อ `DEMO_MODE="true"` ต้องมี `DEMO_TODAY` เสมอ ไม่เช่นนั้น `pnpm dev`, `build` และ `start` จะหยุดพร้อมข้อความบอกสิ่งที่ต้องแก้
-
-ผู้ใช้จาก seed เข้าสู่ระบบด้วยอีเมล `@example.com` และ `SEED_USER_PASSWORD` ได้ด้วย
-
-### ล้างข้อมูลสาธิต
-
-**เมื่อ seed เปลี่ยน (`prisma/seed.ts`) ให้ใช้ `pnpm db:reset-demo` แทน `pnpm db:seed`** เพราะ `db:seed`
-แค่เพิ่มหรืออัปเดตแถว ไม่ลบแถวเก่าที่ seed ไม่มีแล้ว หรือข้อมูลที่เพิ่มภายหลัง (เช่น ใบลาหรือการปรับเงินเดือน)
-ใช้ `db:seed` เฉพาะตอนฐานข้อมูลยังว่าง
-
-```
-pnpm db:reset-demo        # ลบข้อมูลทุกตารางใน DATABASE_URL แล้ว seed ใหม่
-```
-
-คำสั่งนี้ทำงานเมื่อ `DEMO_MODE="true"` เท่านั้น และพิมพ์ชื่อ host กับฐานข้อมูลก่อนลบ
-ถ้า host ไม่ใช่ `localhost` หรือ `127.0.0.1` จะปฏิเสธ เว้นแต่ส่ง `ALLOW_REMOTE_RESET=yes` มาด้วย
-สำหรับ reset เดโมบนเซิร์ฟเวอร์ (อย่าใส่ตัวแปรนี้ใน `.env` ของเครื่องพัฒนา) ต้องมี `SEED_USER_PASSWORD` ด้วย:
-
-```
-ALLOW_REMOTE_RESET=yes pnpm db:reset-demo
-```
-
-## Deploy
-
-Staging: Vercel (functions ที่ `sin1`) + Neon Postgres (Singapore) ตั้งค่า build และ region อยู่ใน `vercel.json`
-
-- Production build รัน `next build` แล้วตามด้วย `prisma migrate deploy` (`scripts/vercel-build.ts`)
-- Preview build ไม่รัน migration เพราะใช้ฐานข้อมูลเดียวกับ production ข้อมูลที่แก้ใน preview จึงเห็นใน production ด้วย
-  และ PR ที่เปลี่ยน schema อาจใช้ใน preview ไม่ได้จนกว่าจะ merge
-
-### Environment variables บน Vercel (Production และ Preview)
-
-| ตัวแปร | ค่า |
-| --- | --- |
-| `DATABASE_URL` | connection string แบบ **pooled** ของ Neon แอปใช้ตัวนี้ |
-| `DATABASE_URL_UNPOOLED` | แบบ **direct** ใช้เฉพาะ migration ถ้าไม่ตั้งจะใช้ `DATABASE_URL` |
-| `AUTH_SECRET` | key เซ็น session: `openssl rand -base64 32` |
-| `DEMO_MODE` | `true` เปิดปุ่มเข้าใช้แบบสาธิต ใครก็เข้าเป็น HR ได้ ใช้กับข้อมูลสมมติเท่านั้น |
-| `DEMO_TODAY` | `2026-12-15` ต้องมีเมื่อ `DEMO_MODE=true` ไม่เช่นนั้น build จะไม่ผ่าน |
-| `SEED_USER_PASSWORD` | รหัสของผู้ใช้จาก seed (แอปไม่อ่านตอนรัน ค่าที่ใช้จริงคือค่าที่ส่งให้ reset-demo) |
-
-`VERCEL_ENV` Vercel ตั้งให้เอง
-
-### GitHub Actions secrets
-
-| Secret | ค่า |
-| --- | --- |
-| `DATABASE_URL` | connection string แบบ **direct** ของฐานข้อมูลเดียวกัน |
-| `SEED_USER_PASSWORD` | รหัสของผู้ใช้จาก seed บน staging |
-
-### reset-demo
-
-**ลบข้อมูลทุกตาราง** แล้ว seed ใหม่ รันอัตโนมัติทุกคืนเวลา 03:00 น. (เวลาไทย; cron `0 20 * * *` UTC)
-และกดรันเองได้จาก branch `main`: GitHub → Actions → **reset-demo** → **Run workflow** (หรือ `gh workflow run reset-demo.yml`)
-
-workflow รัน `pnpm db:deploy` แล้ว `pnpm db:reset-demo` (`DEMO_MODE=true`, `ALLOW_REMOTE_RESET=yes`)
-ขั้นแรกตรวจว่ามี secret `DATABASE_URL` และ `SEED_USER_PASSWORD` ถ้าขาดจะล้มทันทีก่อน checkout และไม่แตะฐานข้อมูล
-รันได้ทีละครั้ง (concurrency) และหมดเวลาใน 15 นาที
-GitHub อาจเริ่มรอบตามเวลาช้ากว่ากำหนดเล็กน้อย และจะปิด schedule เองถ้า repo ไม่มีความเคลื่อนไหว 60 วัน
-
-## Tests
-
-`pnpm test` runs unit and integration tests; integration tests need the database up and use
-`TEST_DATABASE_URL` (a separate `*_test` database, truncated between tests).
-
-E2E (Playwright + axe) runs against a production build and its own `*_e2e` database, wiped on every run:
-
-```
-pnpm exec playwright install chromium   # once
-pnpm build && pnpm test:e2e
-```
-
-Scope and rules: [docs/SPEC.md](docs/SPEC.md) · tests: [docs/TEST_PLAN.md](docs/TEST_PLAN.md)
+`lighthouse` and `screenshots` use the e2e database (wiped each run) and a frozen demo date, like CI.
+Demo mode, nightly reset and deployment (Vercel + Neon): [docs/OPERATIONS.md](docs/OPERATIONS.md).
+Scope: [docs/SPEC.md](docs/SPEC.md) · test plan: [docs/TEST_PLAN.md](docs/TEST_PLAN.md).

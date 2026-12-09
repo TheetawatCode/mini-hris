@@ -21,8 +21,10 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mini-hris-th.vercel.app"),
   title: "Mini HRIS",
   description: "ระบบลา อนุมัติ และเงินเดือน (ระบบสาธิต ใช้ข้อมูลสมมติ)",
+  openGraph: { title: "Mini HRIS", description: "ระบบลา อนุมัติ และเงินเดือน (ระบบสาธิต ใช้ข้อมูลสมมติ)", locale: "th_TH", type: "website" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
