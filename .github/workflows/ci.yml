@@ -67,6 +67,13 @@ jobs:
       - run: pnpm test:coverage
       - name: Migrate and seed (smoke)
         run: pnpm db:deploy && pnpm db:seed
+      # The same command and environment as .github/workflows/reset-demo.yml, against CI's own Postgres,
+      # so a broken reset script or seed fails here and not on the demo database.
+      - name: Reset demo data (as the reset-demo workflow does)
+        env:
+          DEMO_MODE: "true"
+          ALLOW_REMOTE_RESET: "yes"
+        run: pnpm db:deploy && pnpm db:reset-demo
       - run: pnpm test:integration
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
