@@ -5,7 +5,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
 import { deleteLeaveOf } from "./db";
-import { checkA11y } from "./helpers";
+import { checkA11y, datePicker, expectDate } from "./helpers";
 
 /**
  * Presses Tab until `target` has focus, checking at every stop that the focused element draws the
@@ -72,10 +72,15 @@ test("E8 HR signs in and adds an employee without a mouse", async ({ page }, tes
   await expect(form.getByLabel("แผนก")).not.toHaveValue("");
   await type("ตำแหน่ง", "พนักงานขาย");
 
-  await tabTo(page, form.getByLabel("วันเริ่มงาน"));
-  // Day/month order differs between operating systems, so use a date that reads the same both ways.
-  await page.keyboard.type("12122026");
-  await expect(form.getByLabel("วันเริ่มงาน")).toHaveValue("2026-12-12");
+  // The date picker: day and month are selects (type-ahead), the year is typed in พ.ศ.
+  const start = datePicker(form, "วันเริ่มงาน");
+  await tabTo(page, start.day);
+  await page.keyboard.type("12");
+  await tabTo(page, start.month);
+  await typeAhead(page, "ธ"); // ธันวาคม, the only month starting with ธ
+  await tabTo(page, start.year);
+  await page.keyboard.type("2569");
+  await expectDate(form, "วันเริ่มงาน", "2026-12-12");
 
   await type(/^เงินเดือนฐาน/, "25000");
   await tabTo(page, form.getByRole("checkbox"));
@@ -117,11 +122,17 @@ test("E8 a manager requests leave without a mouse", async ({ page }) => {
   await typeAhead(page, "ล"); // ลาพักร้อน, the first type starting with ล
   await expect(form.getByLabel("ประเภทการลา")).not.toHaveValue("");
 
-  // Tue 2 Feb 2570: reads the same in day/month and month/day order.
-  await tabTo(page, form.getByLabel("วันเริ่มลา"));
-  await page.keyboard.type("02022027");
-  await expect(form.getByLabel("วันเริ่มลา")).toHaveValue("2027-02-02");
-  await expect(form.getByLabel("วันสิ้นสุด")).toHaveValue("2027-02-02");
+  // Tue 2 Feb 2570. Once the start is complete the end follows it.
+  const leaveStart = datePicker(form, "วันเริ่มลา");
+  await tabTo(page, leaveStart.day);
+  await page.keyboard.type("2");
+  await tabTo(page, leaveStart.month);
+  await typeAhead(page, "ก"); // กุมภาพันธ์ is the first month starting with ก
+  await expect(leaveStart.month).toHaveValue("2");
+  await tabTo(page, leaveStart.year);
+  await page.keyboard.type("2570");
+  await expectDate(form, "วันเริ่มลา", "2027-02-02");
+  await expectDate(form, "วันสิ้นสุด", "2027-02-02");
 
   await tabTo(page, form.getByLabel("ช่วงเวลา"));
   await typeAhead(page, "ค"); // ครึ่งเช้า

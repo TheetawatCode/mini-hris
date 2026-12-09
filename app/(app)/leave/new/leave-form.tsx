@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
+import { DatePicker } from "@/components/date-input";
 import { ActionForm, Field, FormMessage } from "@/components/form";
 import { initialFormState } from "@/components/form-state";
+import { LeaveDays } from "@/components/figure";
 import { formatIsoDateLong, formatLeaveDays } from "@/components/format";
 import { Icon } from "@/components/icons";
 import { buttonPrimary, buttonSecondary, card } from "@/components/ui";
@@ -50,15 +52,15 @@ function Summary({ preview, loading, type }: { preview: LeavePreview | null; loa
       <div aria-live="polite" aria-busy={loading} className="space-y-(--space-3)">
         <p className="flex items-baseline justify-between gap-(--space-3)">
           <span className="text-body-sm text-ink-muted">จำนวนวันทำงาน</span>
-          <span data-testid="preview-days" className="font-mono text-title">
-            {preview?.workingDays ? formatLeaveDays(preview.workingDays) : "–"}
+          <span data-testid="preview-days" className="text-title">
+            {preview?.workingDays ? <LeaveDays days={preview.workingDays} /> : "–"}
           </span>
         </p>
         {preview?.years.map((year) => (
           <p key={year.year} data-testid="preview-balance" className="flex items-baseline justify-between gap-(--space-3)">
             <span className="text-body-sm text-ink-muted">คงเหลือหลังยื่น (ปี {year.year + 543})</span>
-            <span className={`font-mono ${year.enough ? "" : "text-danger"}`}>
-              {formatLeaveDays(year.remaining)} → {formatLeaveDays(year.after)}
+            <span className={year.enough ? "" : "text-danger"}>
+              <LeaveDays days={year.remaining} /> → <LeaveDays days={year.after} />
             </span>
           </p>
         ))}
@@ -123,7 +125,6 @@ export function LeaveForm({ types, draft }: { types: LeaveTypeOption[]; draft: D
     else if (startHalf === "MORNING") setStartHalf("");
   };
 
-  const dateHint = (value: string) => formatIsoDateLong(value) || "ยังไม่ได้เลือกวันที่";
   const ready = Boolean(leaveTypeId && startDate && endDate);
 
   return (
@@ -149,9 +150,9 @@ export function LeaveForm({ types, draft }: { types: LeaveTypeOption[]; draft: D
         </Field>
 
         <div className="grid gap-(--space-4) sm:grid-cols-2">
-          <Field label="วันเริ่มลา" name="startDate" error={errors.startDate} hint={dateHint(startDate)}>
-            {(props) => (
-              <input {...props} type="date" required value={startDate} onChange={(event) => setRange(event.target.value, endDate)} />
+          <Field label="วันเริ่มลา" name="startDate" error={errors.startDate}>
+            {({ id, name, "aria-invalid": invalid, "aria-describedby": describedBy }) => (
+              <DatePicker id={id} name={name} aria-invalid={invalid} aria-describedby={describedBy} value={startDate} onChange={(value) => setRange(value, endDate)} />
             )}
           </Field>
           <Field label={singleDay ? "ช่วงเวลา" : "ช่วงเวลาวันแรก"} name="startHalf" error={errors.startHalf}>
@@ -163,9 +164,9 @@ export function LeaveForm({ types, draft }: { types: LeaveTypeOption[]; draft: D
               </select>
             )}
           </Field>
-          <Field label="วันสิ้นสุด" name="endDate" error={errors.endDate} hint={dateHint(endDate)}>
-            {(props) => (
-              <input {...props} type="date" required min={startDate || undefined} value={endDate} onChange={(event) => setRange(startDate, event.target.value)} />
+          <Field label="วันสิ้นสุด" name="endDate" error={errors.endDate}>
+            {({ id, name, "aria-invalid": invalid, "aria-describedby": describedBy }) => (
+              <DatePicker id={id} name={name} aria-invalid={invalid} aria-describedby={describedBy} value={endDate} onChange={(value) => setRange(startDate, value)} />
             )}
           </Field>
           {!singleDay && (

@@ -5,7 +5,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
 import { deleteLeaveOf } from "./db";
-import { checkA11y, demoLogin } from "./helpers";
+import { checkA11y, datePicker, demoLogin, expectDate, fillDate } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -34,16 +34,18 @@ test("E2 employee requests 2 days of vacation: live day count, pending, balance 
   await page.getByRole("link", { name: "ยื่นใบลา", exact: true }).click();
   const form = page.getByRole("form", { name: "แบบฟอร์มใบลา" });
   await form.getByLabel("ประเภทการลา").selectOption({ label: "ลาพักร้อน (คงเหลือ 6 วัน)" });
-  await form.getByLabel("วันเริ่มลา").fill("2026-12-28");
-  await form.getByLabel("วันสิ้นสุด").fill("2026-12-29");
-  await expect(form.getByText("28 ธันวาคม 2569")).toBeVisible();
+  await fillDate(form, "วันเริ่มลา", "2026-12-28");
+  await fillDate(form, "วันสิ้นสุด", "2026-12-29");
+  // The picker shows the Buddhist Era and submits ISO.
+  await expect(datePicker(form, "วันเริ่มลา").year).toHaveValue("2569");
+  await expectDate(form, "วันเริ่มลา", "2026-12-28");
 
   await expect(page.getByTestId("preview-days")).toHaveText("2 วัน");
   await expect(page.getByTestId("preview-balance")).toContainText("6 วัน → 4 วัน");
   // Change the end date: the count follows without saving.
-  await form.getByLabel("วันสิ้นสุด").fill("2026-12-30");
+  await fillDate(form, "วันสิ้นสุด", "2026-12-30");
   await expect(page.getByTestId("preview-days")).toHaveText("3 วัน");
-  await form.getByLabel("วันสิ้นสุด").fill("2026-12-29");
+  await fillDate(form, "วันสิ้นสุด", "2026-12-29");
   await expect(page.getByTestId("preview-days")).toHaveText("2 วัน");
 
   await form.getByLabel("เหตุผลการลา").fill("พักผ่อนช่วงปีใหม่");
@@ -109,8 +111,8 @@ test("attachments: type from the bytes, downloaded as a file with nosniff", asyn
   await page.goto("/leave/new");
   const form = page.getByRole("form", { name: "แบบฟอร์มใบลา" });
   await form.getByLabel("ประเภทการลา").selectOption({ label: "ลาป่วย (คงเหลือ 30 วัน)" });
-  await form.getByLabel("วันเริ่มลา").fill("2027-01-05");
-  await form.getByLabel("วันสิ้นสุด").fill("2027-01-07");
+  await fillDate(form, "วันเริ่มลา", "2027-01-05");
+  await fillDate(form, "วันสิ้นสุด", "2027-01-07");
   await form.getByLabel("เหตุผลการลา").fill("ไข้หวัดใหญ่");
   await expect(page.getByText("ต้องแนบไฟล์ประกอบ")).toBeVisible();
 

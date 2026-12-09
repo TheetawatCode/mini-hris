@@ -5,7 +5,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEMO_ACCOUNTS } from "../src/server/auth/demo";
 import { deleteLeaveOf } from "./db";
-import { checkA11y, demoLogin } from "./helpers";
+import { checkA11y, demoLogin, fillDate } from "./helpers";
 
 const noPageScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -48,8 +48,8 @@ test("E9 mobile 390px: the leave form fits and works", async ({ page }) => {
   await page.getByRole("link", { name: "ยื่นใบลา", exact: true }).click();
   const form = page.getByRole("form", { name: "แบบฟอร์มใบลา" });
   await form.getByLabel("ประเภทการลา").selectOption({ label: "ลากิจ (คงเหลือ 3 วัน)" });
-  await form.getByLabel("วันเริ่มลา").fill("2027-02-03");
-  await form.getByLabel("วันสิ้นสุด").fill("2027-02-04");
+  await fillDate(form, "วันเริ่มลา", "2027-02-03");
+  await fillDate(form, "วันสิ้นสุด", "2027-02-04");
   await form.getByLabel("ช่วงเวลาวันสุดท้าย").selectOption({ label: "ครึ่งเช้า (กลับมาทำงานช่วงบ่าย)" });
   await expect(page.getByTestId("preview-days")).toHaveText("1.5 วัน");
   await form.getByLabel("เหตุผลการลา").fill("ติดต่อราชการ");

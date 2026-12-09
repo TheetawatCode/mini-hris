@@ -21,9 +21,12 @@ export function formatIsoDateLong(iso: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(date.getTime()) ? longDate.format(date) : "";
 }
 
-/** "2.5" → "2.5 วัน", "2.0" → "2 วัน" (Design System: leave as `8.5 วัน`). */
+/** "2.0" → "2", "2.5" → "2.5". */
+export const formatDaysNumber = (days: string): string => days.replace(/\.0$/, "");
+
+/** "2.5" → "2.5 วัน", "2.0" → "2 วัน" (Design System: leave as `8.5 วัน`). Plain text; in JSX use <LeaveDays>. */
 export function formatLeaveDays(days: string): string {
-  return `${days.replace(/\.0$/, "")} วัน`;
+  return `${formatDaysNumber(days)} วัน`;
 }
 
 const HALF_TH = { MORNING: "ครึ่งเช้า", AFTERNOON: "ครึ่งบ่าย" } as const;

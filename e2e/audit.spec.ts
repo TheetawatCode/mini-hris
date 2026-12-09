@@ -1,6 +1,6 @@
 /** The audit log page (SPEC §3.5). The seed makes its entries through the services (payroll Jan–Nov, leave, salary, employee). */
 import { expect, test } from "@playwright/test";
-import { checkA11y, demoLogin } from "./helpers";
+import { checkA11y, demoLogin, fillDate } from "./helpers";
 
 test("audit log: newest first, filtered, paged, with readable before/after", async ({ page }) => {
   await demoLogin(page, "HR");
@@ -31,7 +31,7 @@ test("audit log: newest first, filtered, paged, with readable before/after", asy
   await expect(changes.getByRole("row", { name: /จ่ายสุทธิรวม/ })).toContainText("฿ ");
   await checkA11y(page);
 
-  await filters.getByLabel("ถึงวันที่").fill("2000-01-01");
+  await fillDate(filters, "ถึงวันที่", "2000-01-01");
   await filters.getByRole("button", { name: "กรอง" }).click();
   await expect(page.getByRole("heading", { name: "ไม่พบรายการตามเงื่อนไข" })).toBeVisible();
   await checkA11y(page);
