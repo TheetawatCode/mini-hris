@@ -48,9 +48,10 @@ const entries = async (actor: Actor) => (await getTeamCalendar(db, actor, DECEMB
 const who = async (actor: Actor) => (await entries(actor)).map((entry) => entry.employeeId).sort();
 
 describe("team calendar visibility", () => {
-  it("employee: own department, without leave types", async () => {
+  it("employee: own department; the leave type only on their own leave", async () => {
     expect(await who(employee)).toEqual([ids.employee, ids.sameDepartment].sort());
-    expect((await entries(employee)).map((entry) => entry.typeName)).toEqual([null, null]);
+    const types = Object.fromEntries((await entries(employee)).map((entry) => [entry.employeeId, entry.typeName]));
+    expect(types).toEqual({ [ids.employee]: "ลาป่วย", [ids.sameDepartment]: null });
   });
 
   it("manager: direct reports, with leave types", async () => {

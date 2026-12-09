@@ -53,9 +53,9 @@ export function calendarScope(actor: Actor): CalendarScope {
   return { kind: actor.role === "MANAGER" ? "team" : "department", employeeId: actor.employeeId };
 }
 
-/** Leave types on the calendar are for HR and managers; employees only see "ลา". */
-export function canSeeLeaveTypeOnCalendar(actor: Actor): boolean {
-  return actor.role === "HR" || actor.role === "MANAGER";
+/** Leave types on the calendar are for HR and managers, and everyone sees their own; otherwise just "ลา". */
+export function canSeeLeaveTypeOnCalendar(actor: Actor, ownerEmployeeId: string): boolean {
+  return actor.role === "HR" || actor.role === "MANAGER" || canManageOwnLeave(actor, ownerEmployeeId);
 }
 
 export function canViewAuditLog(actor: Actor): boolean {

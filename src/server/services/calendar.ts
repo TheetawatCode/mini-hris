@@ -62,7 +62,6 @@ export async function getCalendarDays(db: PrismaClient, actor: Actor, first: Dat
   ]);
   const holidays = new Map(holidayRows.map((row) => [isoDay(row.date), row.nameTh]));
   const holidaySet = new Set(holidays.keys());
-  const showType = canSeeLeaveTypeOnCalendar(actor);
 
   const byDay = new Map<string, CalendarEntry[]>();
   for (const leave of leaves) {
@@ -76,7 +75,7 @@ export async function getCalendarDays(db: PrismaClient, actor: Actor, first: Dat
         name: `${leave.employee.firstNameTh} ${leave.employee.lastNameTh}`,
         half: parts.length === 1 ? parts[0]! : null,
         status: leave.status === "APPROVED" ? "APPROVED" : "PENDING",
-        typeName: showType ? leave.leaveType.nameTh : null,
+        typeName: canSeeLeaveTypeOnCalendar(actor, leave.employeeId) ? leave.leaveType.nameTh : null,
       };
       byDay.set(day, [...(byDay.get(day) ?? []), entry]);
     }

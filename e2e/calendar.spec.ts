@@ -7,6 +7,7 @@ import { checkA11y, demoLogin } from "./helpers";
 const ROWS = [
   { id: "e2e-cal-sales", code: "EMP009", type: "PERSONAL", date: "2027-03-09", status: "APPROVED" },
   { id: "e2e-cal-tech", code: "EMP010", type: "SICK", date: "2027-03-09", status: "APPROVED" },
+  { id: "e2e-cal-own", code: "EMP007", type: "VACATION", date: "2027-03-11", status: "APPROVED" },
   { id: "e2e-cal-hr-dept", code: "EMP014", type: "VACATION", date: "2027-03-10", status: "PENDING" },
 ] as const;
 
@@ -17,13 +18,13 @@ test.afterAll(async () => {
 
 const ROLES = [
   // The demo employee and manager are both in sales.
-  { role: "พนักงาน", sees: ["จันทร์เพ็ญ"], hidden: ["ภาณุวัฒน์", "ประเสริฐ"], types: false },
-  { role: "หัวหน้า", sees: ["จันทร์เพ็ญ"], hidden: ["ภาณุวัฒน์", "ประเสริฐ"], types: true },
-  { role: "HR", sees: ["จันทร์เพ็ญ", "ภาณุวัฒน์", "ประเสริฐ"], hidden: [], types: true },
+  { role: "พนักงาน", sees: ["จันทร์เพ็ญ", "พิมพ์ชนก"], hidden: ["ภาณุวัฒน์", "ประเสริฐ"], types: false },
+  { role: "หัวหน้า", sees: ["จันทร์เพ็ญ", "พิมพ์ชนก"], hidden: ["ภาณุวัฒน์", "ประเสริฐ"], types: true },
+  { role: "HR", sees: ["จันทร์เพ็ญ", "พิมพ์ชนก", "ภาณุวัฒน์", "ประเสริฐ"], hidden: [], types: true },
 ] as const;
 
 for (const { role, sees, hidden, types } of ROLES) {
-  test(`calendar ${role}: sees the right people and ${types ? "leave types" : 'only "ลา"'}`, async ({ page }) => {
+  test(`calendar ${role}: sees the right people and ${types ? "leave types" : 'only "ลา" for others'}`, async ({ page }) => {
     await demoLogin(page, role);
     await page.goto("/calendar?month=2027-03");
     await expect(page.getByRole("heading", { name: "มีนาคม 2570" })).toBeVisible();
@@ -34,8 +35,11 @@ for (const { role, sees, hidden, types } of ROLES) {
     const entry = table.getByTestId("calendar-entry").filter({ hasText: "จันทร์เพ็ญ" });
     await expect(entry).toContainText("อนุมัติแล้ว");
     await expect(entry.getByText(types ? "ลากิจ" : "ลา", { exact: true })).toBeVisible();
+    // Everyone sees the type of their own leave; it is the only one an employee gets.
+    const own = table.getByTestId("calendar-entry").filter({ hasText: "พิมพ์ชนก" });
+    await expect(own.getByText("ลาพักร้อน", { exact: true })).toBeVisible();
     if (!types) {
-      // Not merely hidden: the type is never sent to an employee's browser.
+      // Not merely hidden: other people's types are never sent to an employee's browser.
       expect(await page.content()).not.toContain("ลากิจ");
     }
     if (role === "HR") {
