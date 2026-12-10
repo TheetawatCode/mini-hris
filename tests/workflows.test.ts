@@ -34,14 +34,15 @@ describe.each(workflows)("$name", ({ text }) => {
 describe("reset-demo.yml", () => {
   const text = readFileSync(`${DIR}/reset-demo.yml`, "utf8");
 
-  it("runs every night at 03:00 Bangkok time, written in UTC", () => {
+  it("runs every night at 02:17 Bangkok time, written in UTC, off the busy top of the hour", () => {
     const cron = /cron:\s*"([^"]+)"/.exec(text)?.[1];
     expect(cron).toBeDefined();
     const [minute, hour, dayOfMonth, month, dayOfWeek] = cron!.split(" ");
     expect([dayOfMonth, month, dayOfWeek]).toEqual(["*", "*", "*"]);
     const fired = new Date(Date.UTC(2026, 11, 9, Number(hour), Number(minute)));
     const bangkok = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-    expect(bangkok.format(fired)).toBe("03:00");
+    expect(bangkok.format(fired)).toBe("02:17");
+    expect(minute).not.toBe("0");
   });
 
   it("can still be started by hand", () => {

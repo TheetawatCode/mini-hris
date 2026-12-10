@@ -7,9 +7,10 @@ const readme = readFileSync("README.md", "utf8");
 const DEMO = "https://mini-hris-th.vercel.app";
 
 describe("README.md", () => {
-  it("links the live demo and says it resets nightly at 03:00", () => {
+  it("links the live demo and says it resets nightly around 2–3 a.m.", () => {
     expect(readme).toContain(`<${DEMO}>`);
-    expect(readme).toMatch(/every night at 03:00 Thai time/);
+    expect(readme).toMatch(/every night \(around 2–3 a\.m\. Thai time\)/);
+    expect(readme).toContain("รีเซ็ตทุกคืนช่วงดึก (ประมาณตี 2-3 เวลาไทย)");
     expect(readme).toMatch(/ไม่ใช่คำแนะนำทางภาษีหรือกฎหมาย/);
     expect(readme).toMatch(/not tax or legal advice/);
   });

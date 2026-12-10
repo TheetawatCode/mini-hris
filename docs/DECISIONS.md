@@ -38,9 +38,10 @@ PR #12 แก้ชั่วคราวด้วย timeout 60 วินาท�
 **ผลที่ตามมา:** มี raw SQL หนึ่งคำสั่งใน `writePayslips`; ถ้าเพิ่มคอลัมน์ใน `Payslip` ต้องแก้ทั้ง `columns()` และ SQL นี้
 (integration test เทียบผลกับ engine จะจับได้ถ้าลืม)
 
-## reset-demo ทุกคืน 03:00 น. (M7b)
+## reset-demo ทุกคืนช่วงดึก (M7b)
 
-GitHub Actions `schedule` เป็น UTC เสมอ: `0 20 * * *` = 03:00 น. เวลาไทยของวันถัดไป (ไทยไม่มี daylight saving)
+GitHub Actions `schedule` เป็น UTC เสมอ: `17 19 * * *` = 02:17 น. เวลาไทยของวันถัดไป (ไทยไม่มี daylight saving)
+ไม่ใช้นาทีที่ 0 เพราะ GitHub มักเลื่อนงานช่วงต้นชั่วโมง (รอบแรกที่ตั้ง `0 20 * * *` รันจริง 15:40 น. ช้าไปราว 12 ชม.)
 ขั้นแรกของ job ตรวจ secret ก่อน checkout; concurrency group เดียวกับการกดรันเอง (`cancel-in-progress: false`) จึงไม่รันซ้อน
 `timeout-minutes: 15` (seed ที่ round trip 230 ms ใช้ ~2.5 นาที)
 
