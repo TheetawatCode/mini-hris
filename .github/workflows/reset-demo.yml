@@ -4,9 +4,11 @@ name: reset-demo
 # Runs every night and by hand (Actions → reset-demo → Run workflow).
 on:
   schedule:
-    # 20:00 UTC = 03:00 Asia/Bangkok (UTC+7, no daylight saving) of the next day.
-    # GitHub may start a scheduled run some minutes late when it is busy.
-    - cron: "0 20 * * *"
+    # 19:17 UTC = 02:17 Asia/Bangkok (UTC+7, no daylight saving) of the next day.
+    # Not minute 0 on purpose: GitHub's scheduler is busiest at the start of each hour and delays
+    # runs queued then (the first run, set for 0 20, started about 12 hours late). Even off the hour
+    # the start time is best effort.
+    - cron: "17 19 * * *"
   workflow_dispatch:
 
 permissions:

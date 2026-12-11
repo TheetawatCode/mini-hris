@@ -3,7 +3,7 @@
 **สรุปสำหรับ HR:** ระบบจำลองงานบุคคลของบริษัทไทย ตั้งแต่ยื่นใบลา → หัวหน้าอนุมัติ → คำนวณเงินเดือนรายเดือน
 (ประกันสังคม ภาษีหัก ณ ที่จ่ายแบบสะสม) → สลิปเงินเดือนที่พิมพ์เป็น PDF ได้ ข้อมูลทั้งหมดเป็นข้อมูลสมมติ
 ลองใช้ได้ที่ **<https://mini-hris-th.vercel.app>** กดปุ่มเข้าใช้เป็น "พนักงาน", "หัวหน้า" หรือ "HR" ได้เลย ไม่ต้องใช้รหัสผ่าน
-ข้อมูลรีเซ็ตทุกคืนเวลา 03:00 น. จึงกดเล่นได้เต็มที่ ระบบนี้ไม่ใช่คำแนะนำทางภาษีหรือกฎหมาย
+ข้อมูลรีเซ็ตทุกคืนช่วงดึก (ประมาณตี 2-3 เวลาไทย) จึงกดเล่นได้เต็มที่ ระบบนี้ไม่ใช่คำแนะนำทางภาษีหรือกฎหมาย
 
 ---
 
@@ -32,7 +32,7 @@ approved month cannot change.
 | เข้าใช้เป็น HR | Sunisa P. | employees, payroll runs, settings, audit log |
 
 The demo clock is frozen at **15 Dec 2569 (BE)**, so the seeded year (Jan–Nov locked, December open) always
-looks the same. Data is wiped and re-seeded **every night at 03:00 Thai time**, so click anything you like.
+looks the same. Data is wiped and re-seeded **every night (around 2–3 a.m. Thai time)**, so click anything you like.
 It is shared by every visitor, so you may see someone else's leftovers until the next reset.
 
 ## Screenshots

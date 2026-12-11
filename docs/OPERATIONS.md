@@ -61,11 +61,11 @@ Staging: Vercel (functions ที่ `sin1`) + Neon Postgres (Singapore) ตั�
 
 ## reset-demo
 
-**ลบข้อมูลทุกตาราง** แล้ว seed ใหม่ รันอัตโนมัติทุกคืนเวลา 03:00 น. (เวลาไทย; cron `0 20 * * *` UTC)
+**ลบข้อมูลทุกตาราง** แล้ว seed ใหม่ รันอัตโนมัติทุกคืนช่วงดึก (ประมาณตี 2-3 เวลาไทย); cron `17 19 * * *` UTC = 02:17 น.
 และกดรันเองได้จาก branch `main`: GitHub → Actions → **reset-demo** → **Run workflow** (หรือ `gh workflow run reset-demo.yml`)
 
 workflow รัน `pnpm db:deploy` แล้ว `pnpm db:reset-demo` (`DEMO_MODE=true`, `ALLOW_REMOTE_RESET=yes`)
 ขั้นแรกตรวจว่ามี secret `DATABASE_URL` และ `SEED_USER_PASSWORD` ถ้าขาดจะล้มทันทีก่อน checkout และไม่แตะฐานข้อมูล
 รันได้ทีละครั้ง (concurrency) และหมดเวลาใน 15 นาที
-GitHub อาจเริ่มรอบตามเวลาช้ากว่ากำหนดเล็กน้อย และจะปิด schedule เองถ้า repo ไม่มีความเคลื่อนไหว 60 วัน
+GitHub อาจเริ่มรอบตามเวลาช้ากว่ากำหนด (บางครั้งหลายชั่วโมง) และจะปิด schedule เองถ้า repo ไม่มีความเคลื่อนไหว 60 วัน
 

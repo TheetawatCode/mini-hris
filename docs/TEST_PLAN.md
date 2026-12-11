@@ -117,7 +117,7 @@ CI ลำดับงาน: install → lint + typecheck → unit → integrati
 - พนักงานพ้นสภาพก่อนเดือนนั้น ไม่มีสลิป; เข้า ม.33 = false → sso 0
 - ทุกการกระทำมี AuditLog ใน transaction เดียวกัน (ถ้า audit ล้ม ทั้งหมด rollback)
 
-**Workflows (`tests/workflows.test.ts`):** ไม่มี action ที่รันบน Node 20; reset-demo มี cron ที่ตรง 03:00 น. เวลาไทย, `workflow_dispatch`, `timeout-minutes`, concurrency ไม่รันซ้อน, ตรวจ secret เป็นขั้นแรกก่อน checkout, ไม่ echo ค่า secret
+**Workflows (`tests/workflows.test.ts`):** ไม่มี action ที่รันบน Node 20; reset-demo มี cron ที่ตรง 02:17 น. เวลาไทย และไม่ใช้นาทีที่ 0, `workflow_dispatch`, `timeout-minutes`, concurrency ไม่รันซ้อน, ตรวจ secret เป็นขั้นแรกก่อน checkout, ไม่ echo ค่า secret
 
 ## 5. E2E (Playwright)
 
